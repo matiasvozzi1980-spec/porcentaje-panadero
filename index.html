@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Maestro Panadero" />
+<meta name="description" content="Calculadora profesional de recetas con porcentaje panadero" />
+<title>Maestro Panadero</title>
+<link rel="manifest" href="manifest.json" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+:root {
+  --bg: #f7f4ef;
+  --bg2: #ffffff;
+  --bg3: #ede9e0;
+  --surface: #ffffff;
+  --surface2: #f0ece3;
+  --border: #e0dbd0;
+  --text: #1a1714;
+  --text2: #5c5650;
+  --text3: #9c9690;
+  --accent: #c44b2b;
+  --accent2: #e8632f;
+  --accent-bg: #fdf0ec;
+  --green: #2d7d4f;
+  --green-bg: #edf7f2;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --purple: #7c3aed;
+  --purple-bg: #f5f3ff;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.1), 0 8px 32px rgba(0,0,0,.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', 'Fira Code', monospace;
+}
+[data-theme="dark"] {
+  --bg: #0f0e0d;
+  --bg2: #1a1917;
+  --bg3: #242220;
+  --surface: #1e1c1a;
+  --surface2: #2a2825;
+  --border: #333130;
+  --text: #f0ede8;
+  --text2: #a09c97;
+  --text3: #6b6762;
+  --accent: #e8632f;
+  --accent2: #f07848;
+  --accent-bg: #2a1a12;
+  --green: #34d399;
+  --green-bg: #0d2b1e;
+  --blue: #60a5fa;
+  --blue-bg: #0c1f3a;
+  --amber: #fbbf24;
+  --amber-bg: #2a1e08;
+  --purple: #a78bfa;
+  --purple-bg: #1e1430;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 8px 32px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  transition: background .2s, color .2s;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+input, select, textarea { font-family: inherit; outline: none; }
+a { text-decoration: none; color: inherit; }
+input[type=number] { -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* Layout */
+.app-shell { display: flex; height: 100vh; overflow: hidden; }
+.sidebar {
+  width: 240px; min-width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+  transition: transform .3s;
+  z-index: 50;
+}
+.main-content { flex: 1; overflow-y: auto; background: var(--bg); }
+.mobile-header {
+  display: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 40;
+}
+@media(max-width: 768px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-md); }
+  .mobile-header { display: flex; }
+  .main-content { height: 100vh; padding-top: 0; }
+  .sidebar-overlay { display: block; }
+}
+
+/* Sidebar */
+.sidebar-logo {
+  padding: 20px 16px 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.logo-text { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.logo-sub { font-size: 11px; color: var(--text3); font-weight: 400; }
+.sidebar-section { padding: 6px 8px; }
+.sidebar-section-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--text3);
+  padding: 8px 8px 4px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  font-size: 13.5px; font-weight: 500; color: var(--text2);
+  transition: all .15s; cursor: pointer; width: 100%;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-bg); color: var(--accent); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-item .badge {
+  margin-left: auto;
+  background: var(--accent); color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 6px; border-radius: 10px;
+  min-width: 18px; text-align: center;
+}
+.sidebar-footer { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+
+/* Pages */
+.page { padding: 24px; max-width: 960px; margin: 0 auto; }
+@media(max-width: 640px) { .page { padding: 16px; } }
+.page-header { margin-bottom: 24px; }
+.page-title { font-size: 24px; font-weight: 700; letter-spacing: -.4px; }
+.page-subtitle { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.card-title { font-size: 15px; font-weight: 600; }
+.card-body { padding: 20px; }
+
+/* Inputs */
+.field { margin-bottom: 14px; }
+.field-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+.input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px; color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
+}
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.input-sm { padding: 7px 10px; font-size: 13px; }
+select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239c9690' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: var(--radius-sm);
+  font-size: 13.5px; font-weight: 600;
+  transition: all .15s; cursor: pointer;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(196,75,43,.3); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1.5px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-ghost { color: var(--text2); }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-danger { background: #fee2e2; color: #dc2626; }
+.btn-danger:hover { background: #fecaca; }
+.btn-sm { padding: 6px 12px; font-size: 12.5px; }
+.btn-xs { padding: 4px 8px; font-size: 11.5px; }
+.btn-icon { padding: 8px; border-radius: var(--radius-sm); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); border-bottom: 1.5px solid var(--border); }
+td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface2); }
+
+/* Badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 11.5px; font-weight: 600;
+}
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-red { background: #fee2e2; color: #dc2626; }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
+.badge-gray { background: var(--surface2); color: var(--text2); }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-bottom: 4px; }
+.stat-value { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
+.stat-sub { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
+
+/* Progress bar */
+.progress-bar { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width .4s; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 16px;
+  animation: fadeIn .15s;
+}
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  animation: slideUp .2s;
+}
+.modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: 17px; font-weight: 700; }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* Ingredient row */
+.ingredient-row {
+  display: grid;
+  grid-template-columns: 1fr 90px 90px 90px 36px;
+  gap: 8px; align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ingredient-row:last-child { border-bottom: none; }
+@media(max-width: 640px) {
+  .ingredient-row { grid-template-columns: 1fr 70px 70px 70px 32px; gap: 5px; }
+}
+
+/* Tabs */
+.tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 20px; }
+.tab {
+  flex: 1; padding: 8px 12px;
+  border-radius: 6px; font-size: 13px; font-weight: 600;
+  color: var(--text2); transition: all .15s; text-align: center;
+  cursor: pointer;
+}
+.tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+
+/* Toast */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--text); color: var(--bg);
+  padding: 12px 18px; border-radius: var(--radius-sm);
+  font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--shadow-md);
+  animation: slideUp .2s;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Doughnut chart */
+.donut { position: relative; display: inline-block; }
+.donut svg { transform: rotate(-90deg); }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* Recipe card */
+.recipe-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: all .15s;
+  position: relative;
+}
+.recipe-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--accent); }
+
+/* Dashboard grid */
+.dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media(max-width: 640px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+/* Toggles */
+.toggle {
+  position: relative; width: 40px; height: 22px;
+  background: var(--border); border-radius: 11px;
+  cursor: pointer; transition: background .2s; flex-shrink: 0;
+}
+.toggle.on { background: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 16px; height: 16px;
+  background: white; border-radius: 50%;
+  top: 3px; left: 3px;
+  transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.toggle.on::after { transform: translateX(18px); }
+
+/* Divider */
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text3); }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-title { font-size: 16px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+.empty-text { font-size: 14px; line-height: 1.5; }
+
+/* Utility */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.text-sm { font-size: 13px; }
+.text-xs { font-size: 11.5px; }
+.text-muted { color: var(--text2); }
+.text-accent { color: var(--accent); }
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+.w-full { width: 100%; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media(max-width: 640px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+
+/* Print */
+@media print {
+  .sidebar, .mobile-header, .btn, .nav-item, .no-print { display: none !important; }
+  .main-content { padding: 0; }
+  .card { box-shadow: none; border: 1px solid #ddd; }
+}
+
+/* Sidebar overlay */
+.sidebar-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.4); z-index: 49;
+}
+@media(max-width: 768px) { .sidebar-overlay.show { display: block; } }
+
+/* Stage blocks */
+.stage-block {
+  border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.stage-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; cursor: pointer; user-select: none;
+  transition: opacity .15s;
+}
+.stage-header:hover { opacity: .85; }
+.stage-label { font-size: 14px; font-weight: 700; }
+.stage-timing { font-size: 11px; font-weight: 500; opacity: .8; margin-top: 2px; }
+.stage-body { padding: 0 16px 16px; border-top: 1px solid rgba(0,0,0,.08); }
+.stage-sub-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin: 14px 0 8px; opacity: .7; }
+.stage-ingr-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.stage-ingr-row:last-child { border-bottom: none; }
+.stage-ingr-name { font-size: 13px; font-weight: 600; min-width: 160px; flex-shrink: 0; }
+.stage-ingr-pct { font-size: 13px; font-weight: 700; min-width: 52px; text-align: right; flex-shrink: 0; }
+.stage-ingr-g { font-size: 12px; min-width: 62px; text-align: right; flex-shrink: 0; opacity: .7; }
+.stage-ingr-note { font-size: 11.5px; opacity: .65; flex: 1; font-style: italic; }
+.procedure-step { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.procedure-step:last-child { border-bottom: none; }
+.procedure-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; color: white; margin-top: 1px; }
+.procedure-text { font-size: 13px; line-height: 1.55; color: var(--text); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef, useMemo } = React;
+
+/* ─── DB ─────────────────────────────────────────────── */
+const DB_NAME = 'maestro_panadero';
+const DB_VERSION = 2;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('recipes')) {
+        const store = db.createObjectStore('recipes', { keyPath: 'id' });
+        store.createIndex('category', 'category', { unique: false });
+        store.createIndex('favorite', 'favorite', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('costs')) db.createObjectStore('costs', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+    };
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = e => rej(e.target.error);
+  });
+}
+
+async function dbGet(store, key) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbPut(store, value) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).put(value);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbDelete(store, key) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).delete(key);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbGetAll(store) {
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+/* ─── SEED DATA ──────────────────────────────────────── */
+const PRESET_RECIPES = [
+  {
+    id: 'preset-pizza-napo', name: 'Pizza Napolitana', category: 'Pizza napolitana',
+    description: 'Receta clásica napolitana, alta hidratación y fermentación larga.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Agua', pct: 65, color: '#60a5fa' },
+      { id: 'w2', name: 'Sal', pct: 2.8, color: '#6b7280' },
+      { id: 'w3', name: 'Levadura fresca', pct: 0.1, color: '#f59e0b' },
+    ]
+  },
+  {
+    id: 'preset-pizza-rom', name: 'Pizza Romana', category: 'Pizza romana',
+    description: 'Pizza estilo romano, crujiente y bien hidratada.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Agua', pct: 75, color: '#60a5fa' },
+      { id: 'w2', name: 'Sal', pct: 2.5, color: '#6b7280' },
+      { id: 'w3', name: 'Aceite', pct: 2, color: '#fbbf24' },
+      { id: 'w4', name: 'Levadura fresca', pct: 0.2, color: '#f59e0b' },
+    ]
+  },
+  {
+    id: 'preset-pizza-mol', name: 'Pizza al Molde Argentina', category: 'Pizza al molde',
+    description: 'Pizza argentina esponjosa en molde, perfecta para fugazzeta.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Agua', pct: 65, color: '#60a5fa' },
+      { id: 'w2', name: 'Aceite', pct: 4, color: '#fbbf24' },
+      { id: 'w3', name: 'Sal', pct: 2.5, color: '#6b7280' },
+      { id: 'w4', name: 'Levadura fresca', pct: 1.5, color: '#f59e0b' },
+    ]
+  },
+  {
+    id: 'preset-focaccia', name: 'Focaccia', category: 'Focaccia',
+    description: 'Focaccia italiana con alto porcentaje de hidratación y aceite.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Agua', pct: 80, color: '#60a5fa' },
+      { id: 'w2', name: 'Aceite', pct: 5, color: '#fbbf24' },
+      { id: 'w3', name: 'Sal', pct: 2.5, color: '#6b7280' },
+      { id: 'w4', name: 'Levadura fresca', pct: 0.5, color: '#f59e0b' },
+    ]
+  },
+  {
+    id: 'preset-pan-frances', name: 'Pan Francés', category: 'Pan francés',
+    description: 'Baguette clásica francesa, corteza crujiente y miga aireada.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Agua', pct: 65, color: '#60a5fa' },
+      { id: 'w2', name: 'Sal', pct: 2, color: '#6b7280' },
+      { id: 'w3', name: 'Levadura fresca', pct: 1, color: '#f59e0b' },
+    ]
+  },
+  {
+    id: 'preset-brioche', name: 'Brioche', category: 'Brioche',
+    description: 'Brioche enriquecido con huevos y manteca, suave y dorado.',
+    favorite: false, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      { id: 'w1', name: 'Huevos', pct: 50, color: '#f59e0b' },
+      { id: 'w2', name: 'Manteca', pct: 50, color: '#fbbf24' },
+      { id: 'w3', name: 'Azúcar', pct: 12, color: '#a78bfa' },
+      { id: 'w4', name: 'Sal', pct: 2, color: '#6b7280' },
+      { id: 'w5', name: 'Levadura fresca', pct: 4, color: '#f59e0b' },
+    ]
+  },
+
+  // ── PAN CON MASA MADRE ──────────────────────────────────
+  {
+    id: 'preset-pan-masa-madre',
+    name: 'Pan de Campo con Masa Madre',
+    category: 'Masa madre',
+    description: 'Pan rústico de miga abierta y corteza crujiente, fermentado en frío durante 12 a 16 horas. La masa madre al 100% de hidratación aporta acidez equilibrada, extensibilidad y una conservación superior. Ideal para formatos redondos (boule) o alargados (batard). Requiere planificación: el refresco de la masa madre se hace la noche anterior y la fermentación final va a la heladera. El resultado es un pan de autor con personalidad propia.',
+    favorite: true, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    // Porcentajes sobre harina TOTAL (incluyendo la que aporta la MM)
+    // La MM al 100% hidratación representa: 50% harina + 50% agua del total de MM
+    ingredients: [
+      { id: 'mm-total',   name: 'Masa madre (100% hid.)', pct: 20,  color: '#34d399' },
+      { id: 'mm-agua',    name: 'Agua de autólisis',       pct: 72,  color: '#60a5fa' },
+      { id: 'mm-sal',     name: 'Sal',                     pct: 2,   color: '#6b7280' },
+    ],
+    stages: [
+      {
+        id: 'st-mm',
+        type: 'sourdough',
+        label: '🦠 Masa Madre — Refresco previo',
+        color: '#34d399',
+        colorBg: '#edf7f2',
+        colorBorder: '#34d399',
+        timing: 'La noche anterior (8–12 h a 22 °C)',
+        notes: 'El pie de masa debe estar en su punto máximo de actividad: duplicado, cúpula abombada y sin hundirse. Si hundió, esperaste de más.',
+        ingredients: [
+          { name: 'Masa madre (cultivo activo)',  pct: 2,   note: '2% sobre harina total — es el pie o starter' },
+          { name: 'Harina 000 o centeno (10%)',   pct: 10,  note: 'Centeno acelera la fermentación por sus azúcares' },
+          { name: 'Agua templada (28 °C)',         pct: 10,  note: 'Igual peso que la harina → MM al 100% hid.' },
+        ],
+        procedure: [
+          'Disolvé el cultivo madre en el agua templada hasta que quede turbia.',
+          'Agregá la harina y mezclá bien hasta integrar. No deben quedar grumos secos.',
+          'Cubrí con film o tapa y dejá fermentar a temperatura ambiente (22–24 °C) por 8 a 12 horas.',
+          'Al día siguiente comprobá el punto: la masa madre debe haber duplicado su volumen, tener burbujas en superficie y una cúpula firme. Hacé la prueba del vaso de agua: si flota, está lista.',
+        ],
+      },
+      {
+        id: 'st-autolisis',
+        type: 'step',
+        label: '💧 Autólisis',
+        color: '#60a5fa',
+        colorBg: '#eff6ff',
+        colorBorder: '#60a5fa',
+        timing: '30–60 minutos antes del amasado',
+        notes: 'La autólisis hidrata completamente el gluten antes de agregar la masa madre y la sal, lo que reduce el tiempo de amasado y mejora la extensibilidad.',
+        ingredients: [
+          { name: 'Harina 000 (harina de la receta)', pct: 100, note: 'Harina blanca fuerte, W280–320 ideal' },
+          { name: 'Agua',                              pct: 72,  note: 'Reservar 50 g para disolver la sal después' },
+        ],
+        procedure: [
+          'Mezclá la harina con el agua (reservando 50 g) hasta que no queden partes secas. No amasés — solo integrá.',
+          'Cubrí el bol y dejá reposar 30 minutos mínimo (hasta 60 min). El gluten se forma solo.',
+          'La masa cambiará de textura: pasará de pegajosa a más firme y extensible.',
+        ],
+      },
+      {
+        id: 'st-masa-final',
+        type: 'final',
+        label: '🌾 Masa Final — Incorporación',
+        color: '#c44b2b',
+        colorBg: '#fdf0ec',
+        colorBorder: '#c44b2b',
+        timing: 'Día de producción',
+        notes: 'Agregá la sal después de integrar la masa madre para no inhibir la fermentación. El bassinage (agua reservada) se agrega al final para subir la hidratación gradualmente.',
+        ingredients: [
+          { name: 'Masa madre activa',  pct: 20,  note: 'La que preparaste la noche anterior' },
+          { name: 'Sal',                pct: 2,   note: 'Disolvé en los 50 g de agua reservada' },
+          { name: 'Harina extra (opcional, W360+)', pct: 0, note: 'Solo si la masa queda muy pegajosa' },
+        ],
+        procedure: [
+          'Volcá la masa madre sobre la masa autolizada. Integrá con la mano usando la técnica de plegar y estirar (stretch & fold) durante 2 minutos.',
+          'Disolvé la sal en los 50 g de agua reservada y agregala a la masa. Seguí amasando hasta absorción completa (2–3 min).',
+          'Realizá 4 rondas de pliegues (stretch & fold) cada 30 minutos durante las primeras 2 horas de fermentación en bloque.',
+          'La fermentación en bloque dura 4 a 5 horas a 24 °C. La masa debe crecer un 50–70% y verse activa con burbujas visibles.',
+          'Preformá en bola con tensión superficial. Dejá descansar 20 minutos en la mesada.',
+          'Formá el boule o batard con técnica de tensionado. Depositá en un banneton enharinado con harina de centeno o arroz.',
+          'Cubrí con bolsa plástica y llevá a la heladera por 12 a 16 horas (fermentación en frío).',
+          'Al día siguiente, precalentá el horno a 250 °C con una cocotte de hierro fundido adentro durante 45 minutos.',
+          'Volcá el pan sobre papel manteca, realizá los cortes (scoring) con lame o gillette y horneá tapado 20 min + 20 min destapado hasta corteza dorada profunda.',
+        ],
+      },
+    ],
+  },
+
+  // ── PIZZA CON POOLISH ───────────────────────────────────
+  {
+    id: 'preset-pizza-poolish',
+    name: 'Pizza con Poolish',
+    category: 'Pizza napolitana',
+    description: 'Pizza de alta calidad fermentada con poolish al 100% de hidratación. El poolish es una pre-fermentación de origen polaco adoptada por la panadería francesa e italiana: desarrolla sabores complejos, aumenta la extensibilidad de la masa y permite una fermentación final muy corta. El resultado es una pizza con bordes alveolados, fondo crujiente y un sabor profundo imposible de lograr con levadura directa. Ideal para hornos de piso o pizzas en piedra.',
+    favorite: true, preset: true, createdAt: Date.now(),
+    flour: 1000,
+    ingredients: [
+      // Los porcentajes del poolish ya cuentan su harina dentro del 100% de harina total
+      { id: 'pool-total',  name: 'Poolish (harina+agua)',   pct: 50,  color: '#a78bfa' },
+      { id: 'pool-agua2',  name: 'Agua restante (masa final)', pct: 22, color: '#60a5fa' },
+      { id: 'pool-sal',    name: 'Sal',                     pct: 2.8, color: '#6b7280' },
+      { id: 'pool-aceite', name: 'Aceite de oliva',         pct: 2,   color: '#fbbf24' },
+    ],
+    stages: [
+      {
+        id: 'st-poolish',
+        type: 'poolish',
+        label: '🍺 Poolish — Pre-fermentación',
+        color: '#7c3aed',
+        colorBg: '#f5f3ff',
+        colorBorder: '#a78bfa',
+        timing: '16–18 horas antes (temperatura ambiente 20–22 °C) o bien 24 h en heladera',
+        notes: 'El poolish está listo cuando la superficie muestra una red de burbujas y el centro comienza a hundirse levemente. Si se hundió completamente, fermentó de más — usalo igual pero acortá el tiempo la próxima vez.',
+        ingredients: [
+          { name: 'Harina 0000 (fuerza media-alta)', pct: 25, note: '25% de la harina total de la receta' },
+          { name: 'Agua fría (18–20 °C)',             pct: 25, note: 'Igual peso que la harina → poolish al 100% hid.' },
+          { name: 'Levadura fresca',                  pct: 0.1, note: '0.1% sobre harina total. Muy poca — la fermentación larga es el objetivo' },
+        ],
+        procedure: [
+          'En un recipiente grande (el poolish triplica su volumen), disolvé la levadura en el agua fría hasta que desaparezca.',
+          'Agregá la harina de una vez y mezclá con espátula o mano hasta obtener una pasta homogénea sin grumos. La consistencia es la de una masa muy pegajosa.',
+          'Cubrí con film en contacto con la superficie o con tapa hermética.',
+          'Fermentá a temperatura ambiente (20–22 °C) por 16 a 18 horas. En verano (>24 °C) reducí a 12 h o fermentá en heladera 24 h.',
+          'El poolish listo tiene: superficie con red de burbujas finas, aroma ácido-lácteo agradable y el centro apenas comenzando a hundirse. Es el punto exacto.',
+        ],
+      },
+      {
+        id: 'st-masa-pizza',
+        type: 'final',
+        label: '🌾 Masa Final de Pizza',
+        color: '#c44b2b',
+        colorBg: '#fdf0ec',
+        colorBorder: '#c44b2b',
+        timing: 'Día de producción',
+        notes: 'Con el poolish ya hay suficiente levadura desarrollada. No agregues más levadura. La sal siempre al final para no inhibir la flora del poolish.',
+        ingredients: [
+          { name: 'Poolish (todo el preparado)',      pct: 50,   note: 'Los ~500 g que preparaste (25% harina + 25% agua)' },
+          { name: 'Harina 0000 restante',             pct: 75,   note: 'Completás hasta el 100% total de harina' },
+          { name: 'Agua fría (bassinage)',             pct: 22,   note: 'Hidratación total final: ~72%. Agua bien fría para controlar temperatura' },
+          { name: 'Sal',                              pct: 2.8,  note: 'Siempre al final, nunca en contacto directo con el poolish' },
+          { name: 'Aceite de oliva extra virgen',     pct: 2,    note: 'Se incorpora después de la sal' },
+        ],
+        procedure: [
+          'Volcá el poolish en la amasadora o en el bol. Añadí la harina restante y comenzá a mezclar a velocidad baja.',
+          'Incorporá el agua fría de a poco (bassinage) mientras la máquina corre. No la agregues toda de golpe para mantener la red de gluten.',
+          'Amasá a velocidad media-alta durante 8 minutos. La masa debe despegarse de las paredes y quedar suave, lisa y elástica.',
+          'Agregá la sal y amasá 2 minutos más hasta absorción completa.',
+          'Agregá el aceite de oliva en hilo fino y amasá otros 2 minutos. La masa quedará sedosa y con brillo.',
+          'La temperatura final de la masa debe ser 23–25 °C. Si está más caliente, la próxima vez usá agua más fría.',
+          'Dejá reposar la masa tapada 30 minutos en el bol (puntaje).',
+          'Bolleá los testigos individuales: 260–280 g para pizza de 30 cm. Tensioná bien la superficie.',
+          'Colocá los bollos en bandejas enharinadas, cubrí con film y fermentá en heladera 24–48 horas.',
+          'Al momento de usar, sacá los bollos de la heladera 2 horas antes. Estirá a mano directamente sobre la mesada enharinada — nunca con palote, para no destruir los alvéolos.',
+          'Horneá sobre piedra o chapa precalentada a máxima temperatura (300–350 °C o lo que dé tu horno) por 4–6 minutos.',
+        ],
+      },
+    ],
+  },
+];
+
+const CATEGORIES = [
+  'Pizza napolitana','Pizza romana','Pizza al molde','Pan francés',
+  'Focaccia','Brioche','Hamburguesas','Pan lactal','Masa madre','Pastelería','Otras'
+];
+
+const INGREDIENT_PRESETS = [
+  { name: 'Agua', color: '#60a5fa' },
+  { name: 'Sal', color: '#6b7280' },
+  { name: 'Levadura fresca', color: '#f59e0b' },
+  { name: 'Levadura seca', color: '#d97706' },
+  { name: 'Aceite', color: '#fbbf24' },
+  { name: 'Azúcar', color: '#a78bfa' },
+  { name: 'Miel', color: '#f59e0b' },
+  { name: 'Manteca', color: '#fde68a' },
+  { name: 'Huevos', color: '#fcd34d' },
+  { name: 'Leche', color: '#e2e8f0' },
+  { name: 'Masa madre', color: '#34d399' },
+];
+
+const INGR_COLORS = ['#60a5fa','#f59e0b','#34d399','#f87171','#a78bfa','#fb923c','#38bdf8','#4ade80','#e879f9','#facc15'];
+
+function uid() { return Math.random().toString(36).slice(2); }
+function round2(n) { return Math.round(n * 100) / 100; }
+
+/* ─── TOAST ──────────────────────────────────────────── */
+let _setToasts = () => {};
+function toast(msg, icon = '✓') {
+  _setToasts(prev => {
+    const id = uid();
+    setTimeout(() => _setToasts(t => t.filter(x => x.id !== id)), 3000);
+    return [...prev, { id, msg, icon }];
+  });
+}
+function ToastContainer() {
+  const [toasts, setToasts] = useState([]);
+  useEffect(() => { _setToasts = setToasts; }, []);
+  return (
+    <div className="toast-container">
+      {toasts.map(t => (
+        <div key={t.id} className="toast">{t.icon} {t.msg}</div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── DONUT CHART ────────────────────────────────────── */
+function DonutChart({ segments, size = 120 }) {
+  const r = 44; const cx = 60; const cy = 60;
+  const circumference = 2 * Math.PI * r;
+  let offset = 0;
+  const total = segments.reduce((s, x) => s + x.value, 0);
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" style={{transform:'rotate(-90deg)'}}>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--surface2)" strokeWidth="16" />
+      {segments.map((seg, i) => {
+        const pct = total > 0 ? seg.value / total : 0;
+        const len = pct * circumference;
+        const gap = circumference - len;
+        const el = (
+          <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+            stroke={seg.color} strokeWidth="16"
+            strokeDasharray={`${len} ${gap}`}
+            strokeDashoffset={-offset}
+          />
+        );
+        offset += len;
+        return el;
+      })}
+    </svg>
+  );
+}
+
+/* ─── CALCULATOR MODULE ──────────────────────────────── */
+function Calculator({ onLoadToRecipe }) {
+  const [flour, setFlour] = useState(1000);
+  const [ingredients, setIngredients] = useState([
+    { id: uid(), name: 'Agua', pct: 65, color: '#60a5fa' },
+    { id: uid(), name: 'Sal', pct: 2, color: '#6b7280' },
+    { id: uid(), name: 'Levadura fresca', pct: 1, color: '#f59e0b' },
+  ]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newIngr, setNewIngr] = useState({ name: '', pct: '' });
+  const [editMode, setEditMode] = useState('pct'); // pct | weight
+
+  const water = ingredients.find(i => i.name === 'Agua');
+  const hydration = water ? water.pct : 0;
+  const totalPct = ingredients.reduce((s, i) => s + parseFloat(i.pct || 0), 0) + 100;
+  const totalWeight = flour + ingredients.reduce((s, i) => s + (flour * parseFloat(i.pct || 0) / 100), 0);
+
+  function updateIngr(id, field, val) {
+    setIngredients(prev => prev.map(i => i.id === id ? { ...i, [field]: val } : i));
+  }
+  function removeIngr(id) {
+    setIngredients(prev => prev.filter(i => i.id !== id));
+  }
+  function addIngr() {
+    if (!newIngr.name.trim()) return;
+    const preset = INGREDIENT_PRESETS.find(p => p.name === newIngr.name);
+    const color = preset ? preset.color : INGR_COLORS[ingredients.length % INGR_COLORS.length];
+    setIngredients(prev => [...prev, { id: uid(), name: newIngr.name, pct: parseFloat(newIngr.pct) || 0, color }]);
+    setNewIngr({ name: '', pct: '' });
+    setShowAddModal(false);
+    toast('Ingrediente agregado');
+  }
+  function handleWeightChange(id, weight) {
+    const pct = flour > 0 ? round2((parseFloat(weight) / flour) * 100) : 0;
+    updateIngr(id, 'pct', pct);
+  }
+
+  const segments = [
+    { color: '#e8632f', value: flour },
+    ...ingredients.map(i => ({ color: i.color, value: flour * parseFloat(i.pct || 0) / 100 }))
+  ];
+
+  function saveAsRecipe() {
+    onLoadToRecipe({ flour, ingredients, category: 'Otras' });
+  }
+  function clearAll() {
+    setIngredients([]);
+    setFlour(1000);
+  }
+
+  return (
+    <div className="page">
+      <div className="page-header flex items-center justify-between">
+        <div>
+          <div className="page-title">🥖 Calculadora</div>
+          <div className="page-subtitle">Porcentaje panadero — la harina siempre es 100%</div>
+        </div>
+        <div className="flex gap-2">
+          <button className="btn btn-secondary btn-sm no-print" onClick={clearAll}>↺ Limpiar</button>
+          <button className="btn btn-primary btn-sm no-print" onClick={saveAsRecipe}>+ Guardar receta</button>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Hidratación</div>
+          <div className="stat-value" style={{color:'var(--blue)'}}>{round2(hydration)}%</div>
+          <div className="progress-bar mt-2"><div className="progress-fill" style={{width:`${Math.min(hydration,100)}%`,background:'var(--blue)'}}></div></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">% Total</div>
+          <div className="stat-value">{round2(totalPct)}%</div>
+          <div className="stat-sub">Harina + ingredientes</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Peso total</div>
+          <div className="stat-value">{round2(totalWeight)} g</div>
+          <div className="stat-sub">Masa final</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Ingredientes</div>
+          <div className="stat-value">{ingredients.length + 1}</div>
+          <div className="stat-sub">Harina + {ingredients.length} más</div>
+        </div>
+      </div>
+
+      <div style={{display:'flex',gap:16,flexWrap:'wrap',marginBottom:20}}>
+        <div className="card" style={{flex:'1',minWidth:280}}>
+          <div className="card-header">
+            <span style={{fontSize:18}}>⚖️</span>
+            <span className="card-title">Ingredientes</span>
+            <div className="tabs" style={{marginBottom:0,marginLeft:'auto'}}>
+              <div className={`tab${editMode==='pct'?' active':''}`} onClick={()=>setEditMode('pct')}>%</div>
+              <div className={`tab${editMode==='weight'?' active':''}`} onClick={()=>setEditMode('weight')}>g</div>
+            </div>
+          </div>
+          <div className="card-body" style={{paddingTop:12,paddingBottom:12}}>
+            {/* Header */}
+            <div className="ingredient-row" style={{paddingBottom:6,borderBottom:'2px solid var(--border)'}}>
+              <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)'}}>Ingrediente</div>
+              <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)',textAlign:'center'}}>%</div>
+              <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)',textAlign:'center'}}>Gramos</div>
+              <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)',textAlign:'center'}}>Del total</div>
+              <div></div>
+            </div>
+
+            {/* Flour row */}
+            <div className="ingredient-row">
+              <div className="flex items-center gap-2">
+                <div style={{width:10,height:10,borderRadius:3,background:'var(--accent)',flexShrink:0}}></div>
+                <span style={{fontWeight:600,fontSize:14}}>Harina</span>
+              </div>
+              <div style={{textAlign:'center',fontWeight:700,color:'var(--accent)',fontSize:14}}>100%</div>
+              <div>
+                <input type="number" className="input input-sm"
+                  value={flour} min={1}
+                  onChange={e => setFlour(parseFloat(e.target.value)||0)}
+                  style={{textAlign:'center'}}
+                />
+              </div>
+              <div style={{textAlign:'center',fontSize:13,color:'var(--text2)'}}>
+                {totalWeight > 0 ? round2((flour/totalWeight)*100) : 0}%
+              </div>
+              <div></div>
+            </div>
+
+            {ingredients.map(ingr => {
+              const grams = round2(flour * parseFloat(ingr.pct || 0) / 100);
+              const ofTotal = totalWeight > 0 ? round2((grams/totalWeight)*100) : 0;
+              return (
+                <div key={ingr.id} className="ingredient-row">
+                  <div className="flex items-center gap-2">
+                    <div style={{width:10,height:10,borderRadius:3,background:ingr.color,flexShrink:0}}></div>
+                    <span style={{fontSize:14,fontWeight:500}}>{ingr.name}</span>
+                  </div>
+                  <div>
+                    {editMode === 'pct' ? (
+                      <input type="number" className="input input-sm"
+                        value={ingr.pct} min={0} step={0.1}
+                        onChange={e => updateIngr(ingr.id, 'pct', parseFloat(e.target.value)||0)}
+                        style={{textAlign:'center'}}
+                      />
+                    ) : (
+                      <div style={{textAlign:'center',fontWeight:600,fontSize:14,color:'var(--accent)'}}>{round2(ingr.pct)}%</div>
+                    )}
+                  </div>
+                  <div>
+                    {editMode === 'weight' ? (
+                      <input type="number" className="input input-sm"
+                        value={grams} min={0} step={0.1}
+                        onChange={e => handleWeightChange(ingr.id, e.target.value)}
+                        style={{textAlign:'center'}}
+                      />
+                    ) : (
+                      <div style={{textAlign:'center',fontWeight:600,fontSize:14}}>{grams} g</div>
+                    )}
+                  </div>
+                  <div style={{textAlign:'center',fontSize:13,color:'var(--text2)'}}>{ofTotal}%</div>
+                  <button className="btn-icon btn-ghost" onClick={() => removeIngr(ingr.id)} style={{color:'var(--text3)',fontSize:16}}>✕</button>
+                </div>
+              );
+            })}
+
+            {/* Total row */}
+            <div className="ingredient-row" style={{borderTop:'2px solid var(--border)',paddingTop:10,marginTop:4}}>
+              <div style={{fontWeight:700,fontSize:14}}>TOTAL MASA</div>
+              <div style={{textAlign:'center',fontWeight:700,color:'var(--accent)'}}>{round2(totalPct)}%</div>
+              <div style={{textAlign:'center',fontWeight:700}}>{round2(totalWeight)} g</div>
+              <div style={{textAlign:'center',fontWeight:700}}>100%</div>
+              <div></div>
+            </div>
+
+            <button className="btn btn-secondary w-full mt-3" onClick={() => setShowAddModal(true)}>
+              + Agregar ingrediente
+            </button>
+          </div>
+        </div>
+
+        {/* Chart */}
+        <div className="card" style={{width:200,alignSelf:'flex-start'}}>
+          <div className="card-header"><span className="card-title">Composición</span></div>
+          <div className="card-body" style={{textAlign:'center'}}>
+            <DonutChart segments={segments} size={150} />
+            <div style={{marginTop:12}}>
+              {[{name:'Harina',color:'var(--accent)',pct:100},...ingredients].map(i => (
+                <div key={i.id||i.name} className="flex items-center gap-2 mb-2" style={{fontSize:12}}>
+                  <div style={{width:10,height:10,borderRadius:2,background:i.color,flexShrink:0}}></div>
+                  <span style={{flex:1,textAlign:'left'}}>{i.name}</span>
+                  <span style={{fontWeight:600}}>{round2(parseFloat(i.pct)||0)}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Add modal */}
+      {showAddModal && (
+        <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&setShowAddModal(false)}>
+          <div className="modal">
+            <div className="modal-header">
+              <div className="modal-title">Agregar ingrediente</div>
+              <button className="btn-icon btn-ghost" onClick={() => setShowAddModal(false)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div className="field">
+                <div className="field-label">Nombre del ingrediente</div>
+                <select className="input" value={newIngr.name}
+                  onChange={e => setNewIngr(p => ({ ...p, name: e.target.value }))}>
+                  <option value="">— Seleccionar o escribir —</option>
+                  {INGREDIENT_PRESETS.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+                </select>
+              </div>
+              {!INGREDIENT_PRESETS.find(p => p.name === newIngr.name) && (
+                <div className="field">
+                  <div className="field-label">Nombre personalizado</div>
+                  <input className="input" placeholder="Ej: Semillas de sésamo"
+                    value={newIngr.name === (INGREDIENT_PRESETS.find(p=>p.name===newIngr.name)||{}).name ? '' : newIngr.name}
+                    onChange={e => setNewIngr(p => ({ ...p, name: e.target.value }))}
+                  />
+                </div>
+              )}
+              <div className="field">
+                <div className="field-label">Porcentaje panadero (%)</div>
+                <input type="number" className="input" placeholder="Ej: 2.5"
+                  value={newIngr.pct}
+                  onChange={e => setNewIngr(p => ({ ...p, pct: e.target.value }))}
+                  min={0} step={0.1}
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={addIngr}>Agregar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── PRODUCTION MODULE ──────────────────────────────── */
+function Production() {
+  const [pieces, setPieces] = useState(10);
+  const [pieceWeight, setPieceWeight] = useState(280);
+  const [lossRate, setLossRate] = useState(15);
+  const [flour, setFlour] = useState(1000);
+  const [ingredients, setIngredients] = useState([
+    { id: uid(), name: 'Agua', pct: 65, color: '#60a5fa' },
+    { id: uid(), name: 'Sal', pct: 2, color: '#6b7280' },
+    { id: uid(), name: 'Levadura fresca', pct: 1, color: '#f59e0b' },
+  ]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newIngr, setNewIngr] = useState({ name: '', pct: '' });
+
+  const rawTotalNeeded = pieces * pieceWeight;
+  const adjustedTotal = rawTotalNeeded / (1 - lossRate / 100);
+  const flourPct = 100 / (100 + ingredients.reduce((s, i) => s + parseFloat(i.pct || 0), 0)) * 100;
+  const calculatedFlour = adjustedTotal * (flourPct / 100);
+
+  function updateIngr(id, field, val) {
+    setIngredients(prev => prev.map(i => i.id === id ? { ...i, [field]: val } : i));
+  }
+  function removeIngr(id) { setIngredients(prev => prev.filter(i => i.id !== id)); }
+  function addIngr() {
+    if (!newIngr.name.trim()) return;
+    const preset = INGREDIENT_PRESETS.find(p => p.name === newIngr.name);
+    const color = preset ? preset.color : INGR_COLORS[ingredients.length % INGR_COLORS.length];
+    setIngredients(prev => [...prev, { id: uid(), name: newIngr.name, pct: parseFloat(newIngr.pct)||0, color }]);
+    setNewIngr({ name: '', pct: '' }); setShowAddModal(false);
+    toast('Ingrediente agregado');
+  }
+
+  const PRESETS = [
+    { label: '10 pizzas × 280 g', pieces: 10, weight: 280 },
+    { label: '20 panes × 500 g', pieces: 20, weight: 500 },
+    { label: '50 bollos × 90 g', pieces: 50, weight: 90 },
+    { label: '12 baguettes × 350 g', pieces: 12, weight: 350 },
+  ];
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">📦 Producción</div>
+        <div className="page-subtitle">Calcula todos los ingredientes según piezas y peso por unidad</div>
+      </div>
+
+      <div className="flex gap-2 mb-4" style={{flexWrap:'wrap'}}>
+        {PRESETS.map(p => (
+          <button key={p.label} className="btn btn-secondary btn-sm"
+            onClick={() => { setPieces(p.pieces); setPieceWeight(p.weight); }}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div style={{display:'flex',gap:16,flexWrap:'wrap',marginBottom:20}}>
+        <div className="card" style={{flex:'1',minWidth:280}}>
+          <div className="card-header"><span className="card-title">⚙️ Parámetros</span></div>
+          <div className="card-body">
+            <div className="grid-3">
+              <div className="field">
+                <div className="field-label">Cantidad de piezas</div>
+                <input type="number" className="input" value={pieces} min={1}
+                  onChange={e => setPieces(parseInt(e.target.value)||1)} />
+              </div>
+              <div className="field">
+                <div className="field-label">Peso por pieza (g)</div>
+                <input type="number" className="input" value={pieceWeight} min={1}
+                  onChange={e => setPieceWeight(parseFloat(e.target.value)||1)} />
+              </div>
+              <div className="field">
+                <div className="field-label">Merma cocción (%)</div>
+                <input type="number" className="input" value={lossRate} min={0} max={50} step={0.5}
+                  onChange={e => setLossRate(parseFloat(e.target.value)||0)} />
+              </div>
+            </div>
+
+            <div className="divider"></div>
+
+            <div className="stats-grid" style={{marginBottom:0}}>
+              <div className="stat-card">
+                <div className="stat-label">Peso crudo total</div>
+                <div className="stat-value">{round2(adjustedTotal)} g</div>
+                <div className="stat-sub">{round2(adjustedTotal/1000)} kg</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Peso final piezas</div>
+                <div className="stat-value">{round2(rawTotalNeeded)} g</div>
+                <div className="stat-sub">{round2(rawTotalNeeded/1000)} kg</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">🧮 Ingredientes para producción</span>
+          <button className="btn btn-primary btn-sm" style={{marginLeft:'auto'}} onClick={() => setShowAddModal(true)}>+ Agregar</button>
+        </div>
+        <div className="card-body" style={{padding:0}}>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ingrediente</th>
+                  <th>% Panadero</th>
+                  <th>Gramos</th>
+                  <th>Kg</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div className="flex items-center gap-2"><div style={{width:10,height:10,borderRadius:2,background:'var(--accent)'}}></div><strong>Harina</strong></div></td>
+                  <td><span className="badge badge-red">100%</span></td>
+                  <td><strong>{round2(calculatedFlour)} g</strong></td>
+                  <td>{round2(calculatedFlour/1000)} kg</td>
+                  <td></td>
+                </tr>
+                {ingredients.map(ingr => {
+                  const grams = round2(calculatedFlour * parseFloat(ingr.pct||0) / 100);
+                  return (
+                    <tr key={ingr.id}>
+                      <td><div className="flex items-center gap-2"><div style={{width:10,height:10,borderRadius:2,background:ingr.color}}></div>{ingr.name}</div></td>
+                      <td>
+                        <input type="number" className="input input-sm" value={ingr.pct} min={0} step={0.1}
+                          onChange={e => updateIngr(ingr.id,'pct',parseFloat(e.target.value)||0)}
+                          style={{width:70,textAlign:'center'}}
+                        /> %
+                      </td>
+                      <td><strong>{grams} g</strong></td>
+                      <td>{round2(grams/1000)} kg</td>
+                      <td><button className="btn-icon btn-ghost" onClick={() => removeIngr(ingr.id)} style={{color:'var(--text3)'}}>✕</button></td>
+                    </tr>
+                  );
+                })}
+                <tr style={{background:'var(--surface2)'}}>
+                  <td><strong>TOTAL MASA</strong></td>
+                  <td></td>
+                  <td><strong>{round2(adjustedTotal)} g</strong></td>
+                  <td><strong>{round2(adjustedTotal/1000)} kg</strong></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {showAddModal && (
+        <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&setShowAddModal(false)}>
+          <div className="modal">
+            <div className="modal-header">
+              <div className="modal-title">Agregar ingrediente</div>
+              <button className="btn-icon btn-ghost" onClick={() => setShowAddModal(false)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div className="field">
+                <div className="field-label">Ingrediente</div>
+                <select className="input" value={newIngr.name} onChange={e => setNewIngr(p => ({...p,name:e.target.value}))}>
+                  <option value="">— Seleccionar —</option>
+                  {INGREDIENT_PRESETS.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <div className="field-label">Porcentaje (%)</div>
+                <input type="number" className="input" value={newIngr.pct} min={0} step={0.1}
+                  onChange={e => setNewIngr(p => ({...p,pct:e.target.value}))} />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={addIngr}>Agregar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── SOURDOUGH MODULE ───────────────────────────────── */
+function Sourdough() {
+  const [flour, setFlour] = useState(1000);
+  const [sourdoughPct, setSourdoughPct] = useState(20);
+  const [hydType, setHydType] = useState(100);
+  const [otherHydration, setOtherHydration] = useState(65);
+
+  const sourdoughWeight = flour * sourdoughPct / 100;
+  const sdFlour = sourdoughWeight / (1 + hydType / 100);
+  const sdWater = sourdoughWeight - sdFlour;
+  const effectiveHydration = otherHydration - (sdWater / flour) * 100;
+
+  const hydTypes = [
+    { label: '100%', value: 100 },
+    { label: '80%', value: 80 },
+    { label: '60%', value: 60 },
+  ];
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">🦠 Masa madre</div>
+        <div className="page-subtitle">Calcula el aporte de harina y agua de tu masa madre</div>
+      </div>
+
+      <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>
+        <div className="card" style={{flex:'1',minWidth:280}}>
+          <div className="card-header"><span className="card-title">Parámetros</span></div>
+          <div className="card-body">
+            <div className="field">
+              <div className="field-label">Harina total en la receta (g)</div>
+              <input type="number" className="input" value={flour} min={1}
+                onChange={e => setFlour(parseFloat(e.target.value)||1)} />
+            </div>
+            <div className="field">
+              <div className="field-label">% de masa madre (sobre harina)</div>
+              <input type="number" className="input" value={sourdoughPct} min={1} max={200}
+                onChange={e => setSourdoughPct(parseFloat(e.target.value)||1)} />
+              <div className="text-xs text-muted mt-2">= {round2(sourdoughWeight)} g de masa madre</div>
+            </div>
+            <div className="field">
+              <div className="field-label">Hidratación de la masa madre</div>
+              <div className="flex gap-2">
+                {hydTypes.map(h => (
+                  <button key={h.value} className={`btn ${hydType===h.value?'btn-primary':'btn-secondary'} btn-sm`}
+                    onClick={() => setHydType(h.value)}>{h.label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
+              <div className="field-label">Hidratación restante de la receta (%)</div>
+              <input type="number" className="input" value={otherHydration} min={0} max={200}
+                onChange={e => setOtherHydration(parseFloat(e.target.value)||0)} />
+            </div>
+          </div>
+        </div>
+
+        <div className="card" style={{flex:'1',minWidth:240}}>
+          <div className="card-header"><span className="card-title">📊 Resultados</span></div>
+          <div className="card-body">
+            <div className="stats-grid" style={{gridTemplateColumns:'1fr 1fr',marginBottom:16}}>
+              <div className="stat-card">
+                <div className="stat-label">Masa madre</div>
+                <div className="stat-value">{round2(sourdoughWeight)} g</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">% en receta</div>
+                <div className="stat-value">{sourdoughPct}%</div>
+              </div>
+            </div>
+
+            <div className="card" style={{background:'var(--green-bg)',border:'1px solid var(--green)'}}>
+              <div className="card-body" style={{padding:16}}>
+                <div className="flex justify-between mb-2">
+                  <span style={{fontWeight:600,color:'var(--green)'}}>Harina aportada por la MM</span>
+                  <strong style={{color:'var(--green)'}}>{round2(sdFlour)} g</strong>
+                </div>
+                <div className="flex justify-between mb-2">
+                  <span style={{fontWeight:600,color:'var(--blue)'}}>Agua aportada por la MM</span>
+                  <strong style={{color:'var(--blue)'}}>{round2(sdWater)} g</strong>
+                </div>
+                <div className="divider"></div>
+                <div className="flex justify-between">
+                  <span style={{fontWeight:600}}>Hidratación real de la receta</span>
+                  <strong style={{color:'var(--accent)'}}>{round2(effectiveHydration)}%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="card mt-3" style={{background:'var(--accent-bg)',border:'1px solid var(--accent)'}}>
+              <div className="card-body" style={{padding:16}}>
+                <div className="text-sm" style={{fontWeight:700,color:'var(--accent)',marginBottom:8}}>Desglose</div>
+                <div className="text-sm text-muted">
+                  Con masa madre al <strong>{hydType}%</strong>, cada 100 g contienen:<br/>
+                  → {round2(100/(1+hydType/100))} g de harina<br/>
+                  → {round2(100*hydType/100/(1+hydType/100))} g de agua
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── RECIPE BOOK ────────────────────────────────────── */
+function RecipeBook({ externalRecipe, onClearExternal }) {
+  const [recipes, setRecipes] = useState([]);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('Todas');
+  const [showOnly, setShowOnly] = useState('all'); // all | favorites
+  const [showModal, setShowModal] = useState(false);
+  const [editRecipe, setEditRecipe] = useState(null);
+  const [viewRecipe, setViewRecipe] = useState(null);
+
+  useEffect(() => {
+    loadRecipes();
+  }, []);
+
+  useEffect(() => {
+    if (externalRecipe) {
+      setEditRecipe({
+        id: uid(), name: '', category: externalRecipe.category || 'Otras',
+        description: '', favorite: false, createdAt: Date.now(),
+        flour: externalRecipe.flour || 1000,
+        ingredients: externalRecipe.ingredients || [],
+      });
+      setShowModal(true);
+      onClearExternal && onClearExternal();
+    }
+  }, [externalRecipe]);
+
+  async function loadRecipes() {
+    let stored = await dbGetAll('recipes');
+    const storedIds = new Set(stored.map(r => r.id));
+    let changed = false;
+    for (const preset of PRESET_RECIPES) {
+      if (!storedIds.has(preset.id)) {
+        await dbPut('recipes', preset);
+        changed = true;
+      }
+    }
+    if (changed) stored = await dbGetAll('recipes');
+    setRecipes(stored);
+  }
+
+  async function saveRecipe(r) {
+    await dbPut('recipes', r);
+    await loadRecipes();
+    setShowModal(false);
+    setEditRecipe(null);
+    toast(r.name ? `"${r.name}" guardada` : 'Receta guardada');
+  }
+
+  async function deleteRecipe(id) {
+    if (!window.confirm('¿Eliminar esta receta?')) return;
+    await dbDelete('recipes', id);
+    await loadRecipes();
+    setViewRecipe(null);
+    toast('Receta eliminada', '🗑️');
+  }
+
+  async function toggleFavorite(r) {
+    const updated = { ...r, favorite: !r.favorite };
+    await dbPut('recipes', updated);
+    await loadRecipes();
+  }
+
+  function duplicateRecipe(r) {
+    setEditRecipe({ ...r, id: uid(), name: r.name + ' (copia)', preset: false, createdAt: Date.now() });
+    setShowModal(true);
+  }
+
+  const filtered = recipes.filter(r => {
+    if (showOnly === 'favorites' && !r.favorite) return false;
+    if (category !== 'Todas' && r.category !== category) return false;
+    if (search && !r.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  return (
+    <div className="page">
+      <div className="page-header flex items-center justify-between">
+        <div>
+          <div className="page-title">📚 Recetario</div>
+          <div className="page-subtitle">{recipes.length} recetas guardadas</div>
+        </div>
+        <button className="btn btn-primary" onClick={() => { setEditRecipe({id:uid(),name:'',category:'Otras',description:'',favorite:false,createdAt:Date.now(),flour:1000,ingredients:[{id:uid(),name:'Agua',pct:65,color:'#60a5fa'},{id:uid(),name:'Sal',pct:2,color:'#6b7280'}]}); setShowModal(true); }}>
+          + Nueva receta
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="card mb-4">
+        <div className="card-body" style={{padding:'14px 16px'}}>
+          <div className="flex gap-2 items-center" style={{flexWrap:'wrap'}}>
+            <input className="input" placeholder="🔍 Buscar recetas..." value={search}
+              onChange={e => setSearch(e.target.value)} style={{flex:1,minWidth:180}} />
+            <select className="input" value={category} onChange={e => setCategory(e.target.value)} style={{width:170}}>
+              <option value="Todas">Todas las categorías</option>
+              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <button className={`btn ${showOnly==='all'?'btn-primary':'btn-secondary'} btn-sm`} onClick={() => setShowOnly('all')}>Todas</button>
+            <button className={`btn ${showOnly==='favorites'?'btn-primary':'btn-secondary'} btn-sm`} onClick={() => setShowOnly('favorites')}>⭐ Favoritas</button>
+          </div>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-icon">📭</div>
+          <div className="empty-title">No se encontraron recetas</div>
+          <div className="empty-text">Crea tu primera receta o ajusta los filtros de búsqueda.</div>
+        </div>
+      ) : (
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:14}}>
+          {filtered.map(r => (
+            <div key={r.id} className="recipe-card" onClick={() => setViewRecipe(r)}>
+              <div className="flex justify-between items-center mb-2">
+                <span className="badge badge-blue">{r.category}</span>
+                <button style={{fontSize:18,background:'none',cursor:'pointer'}}
+                  onClick={e => { e.stopPropagation(); toggleFavorite(r); }}>
+                  {r.favorite ? '⭐' : '☆'}
+                </button>
+              </div>
+              <div style={{fontWeight:700,fontSize:15,marginBottom:4}}>{r.name}</div>
+              {r.description && <div style={{fontSize:12,color:'var(--text2)',marginBottom:10,lineHeight:1.4,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{r.description}</div>}
+              <div style={{fontSize:12,color:'var(--text3)'}}>
+                {r.ingredients.length + 1} ingredientes · Harina: {r.flour}g
+              </div>
+              <div className="flex gap-1 mt-2" style={{flexWrap:'wrap'}}>
+                {r.ingredients.slice(0,3).map(i => (
+                  <span key={i.id} className="badge badge-gray text-xs">{i.name}</span>
+                ))}
+                {r.ingredients.length > 3 && <span className="badge badge-gray text-xs">+{r.ingredients.length-3}</span>}
+                {r.stages && r.stages.length > 0 && <span className="badge badge-purple text-xs">🔬 Pre-fermento</span>}
+              </div>
+              {r.preset && <span className="badge badge-amber" style={{position:'absolute',top:12,right:12,fontSize:10}}>Profesional</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {showModal && editRecipe && (
+        <RecipeModal recipe={editRecipe} onSave={saveRecipe} onClose={() => { setShowModal(false); setEditRecipe(null); }} />
+      )}
+
+      {/* View Modal */}
+      {viewRecipe && (
+        <RecipeViewModal
+          recipe={viewRecipe}
+          onClose={() => setViewRecipe(null)}
+          onEdit={() => { setEditRecipe(viewRecipe); setViewRecipe(null); setShowModal(true); }}
+          onDelete={() => deleteRecipe(viewRecipe.id)}
+          onDuplicate={() => { duplicateRecipe(viewRecipe); setViewRecipe(null); }}
+          onToggleFav={() => { toggleFavorite(viewRecipe); setViewRecipe(r => ({...r, favorite:!r.favorite})); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function RecipeModal({ recipe, onSave, onClose }) {
+  const [r, setR] = useState({ ...recipe });
+  const [newIngr, setNewIngr] = useState({ name: '', pct: '' });
+
+  function updateIngr(id, field, val) {
+    setR(prev => ({ ...prev, ingredients: prev.ingredients.map(i => i.id===id ? {...i,[field]:val} : i) }));
+  }
+  function removeIngr(id) {
+    setR(prev => ({ ...prev, ingredients: prev.ingredients.filter(i => i.id!==id) }));
+  }
+  function addIngr() {
+    if (!newIngr.name.trim()) return;
+    const preset = INGREDIENT_PRESETS.find(p => p.name===newIngr.name);
+    const color = preset ? preset.color : INGR_COLORS[r.ingredients.length % INGR_COLORS.length];
+    setR(prev => ({ ...prev, ingredients: [...prev.ingredients, {id:uid(),name:newIngr.name,pct:parseFloat(newIngr.pct)||0,color}] }));
+    setNewIngr({ name:'', pct:'' });
+  }
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{maxWidth:580}}>
+        <div className="modal-header">
+          <div className="modal-title">{recipe.name ? 'Editar receta' : 'Nueva receta'}</div>
+          <button className="btn-icon btn-ghost" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="grid-2">
+            <div className="field">
+              <div className="field-label">Nombre</div>
+              <input className="input" value={r.name} onChange={e => setR(p=>({...p,name:e.target.value}))} placeholder="Ej: Mi pizza napolitana" />
+            </div>
+            <div className="field">
+              <div className="field-label">Categoría</div>
+              <select className="input" value={r.category} onChange={e => setR(p=>({...p,category:e.target.value}))}>
+                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <div className="field-label">Descripción (opcional)</div>
+            <textarea className="input" rows={2} value={r.description} onChange={e => setR(p=>({...p,description:e.target.value}))} placeholder="Notas sobre la receta..." style={{resize:'vertical'}} />
+          </div>
+          <div className="field">
+            <div className="field-label">Harina base (g)</div>
+            <input type="number" className="input" value={r.flour} min={1} onChange={e => setR(p=>({...p,flour:parseFloat(e.target.value)||1}))} />
+          </div>
+
+          <div className="divider"></div>
+          <div style={{fontWeight:700,fontSize:14,marginBottom:10}}>Ingredientes</div>
+
+          {r.ingredients.map(ingr => (
+            <div key={ingr.id} style={{display:'grid',gridTemplateColumns:'1fr 80px 28px',gap:8,marginBottom:8,alignItems:'center'}}>
+              <input className="input input-sm" value={ingr.name}
+                onChange={e => updateIngr(ingr.id,'name',e.target.value)} placeholder="Nombre" />
+              <div style={{display:'flex',alignItems:'center',gap:4}}>
+                <input type="number" className="input input-sm" value={ingr.pct} min={0} step={0.1}
+                  onChange={e => updateIngr(ingr.id,'pct',parseFloat(e.target.value)||0)}
+                  style={{textAlign:'center'}} />
+                <span style={{fontSize:12,color:'var(--text3)'}}>%</span>
+              </div>
+              <button className="btn-icon btn-ghost" onClick={() => removeIngr(ingr.id)} style={{color:'var(--text3)'}}>✕</button>
+            </div>
+          ))}
+
+          <div style={{display:'grid',gridTemplateColumns:'1fr 80px auto',gap:8,marginTop:8,alignItems:'center'}}>
+            <select className="input input-sm" value={newIngr.name} onChange={e => setNewIngr(p=>({...p,name:e.target.value}))}>
+              <option value="">+ Ingrediente</option>
+              {INGREDIENT_PRESETS.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+              <option value="custom">Personalizado...</option>
+            </select>
+            <input type="number" className="input input-sm" value={newIngr.pct} min={0} step={0.1}
+              onChange={e => setNewIngr(p=>({...p,pct:e.target.value}))} placeholder="%" style={{textAlign:'center'}} />
+            <button className="btn btn-secondary btn-sm" onClick={addIngr}>Agregar</button>
+          </div>
+          {newIngr.name === 'custom' && (
+            <input className="input input-sm mt-2" placeholder="Nombre del ingrediente personalizado"
+              onChange={e => setNewIngr(p=>({...p,name:e.target.value}))} />
+          )}
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-secondary" onClick={onClose}>Cancelar</button>
+          <button className="btn btn-primary" onClick={() => { if(!r.name.trim()) { toast('Ingresá un nombre','⚠️'); return; } onSave(r); }}>
+            Guardar receta
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── RECIPE DETAIL TABS (for recipes with stages) ───── */
+function RecipeDetailTabs({ recipe, effectiveFlour, totalWeight, hydration, totalPct, segments }) {
+  const [tab, setTab] = useState('formula');
+  const [openStages, setOpenStages] = useState(() => (recipe.stages||[]).map(s=>s.id));
+
+  function toggleStage(id) {
+    setOpenStages(prev => prev.includes(id) ? prev.filter(x=>x!==id) : [...prev, id]);
+  }
+
+  return (
+    <div>
+      {/* Tabs */}
+      <div className="tabs" style={{marginBottom:16}}>
+        <div className={`tab${tab==='formula'?' active':''}`} onClick={()=>setTab('formula')}>📊 Fórmula total</div>
+        <div className={`tab${tab==='stages'?' active':''}`} onClick={()=>setTab('stages')}>🔬 Pre-fermentos</div>
+        <div className={`tab${tab==='procedure'?' active':''}`} onClick={()=>setTab('procedure')}>📋 Procedimiento</div>
+      </div>
+
+      {/* FORMULA tab */}
+      {tab === 'formula' && (
+        <div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,marginBottom:14}}>
+            <div className="stat-card"><div className="stat-label">Hidratación</div><div className="stat-value" style={{color:'var(--blue)',fontSize:20}}>{round2(hydration)}%</div></div>
+            <div className="stat-card"><div className="stat-label">% Total</div><div className="stat-value" style={{fontSize:20}}>{round2(totalPct)}%</div></div>
+            <div className="stat-card"><div className="stat-label">Masa total</div><div className="stat-value" style={{fontSize:20}}>{round2(totalWeight)} g</div></div>
+          </div>
+          <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'flex-start'}}>
+            <div style={{flex:1,minWidth:220,overflowX:'auto'}}>
+              <table style={{width:'100%',fontSize:14}}>
+                <thead>
+                  <tr>
+                    <th>Ingrediente</th>
+                    <th style={{textAlign:'center'}}>%</th>
+                    <th style={{textAlign:'right'}}>Gramos</th>
+                    <th style={{textAlign:'right'}}>Kg</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><div className="flex items-center gap-2"><div style={{width:8,height:8,borderRadius:2,background:'var(--accent)'}}></div><strong>Harina total</strong></div></td>
+                    <td style={{textAlign:'center',fontWeight:700,color:'var(--accent)'}}>100%</td>
+                    <td style={{textAlign:'right'}}><strong>{round2(effectiveFlour)} g</strong></td>
+                    <td style={{textAlign:'right',color:'var(--text2)',fontSize:12}}>{round2(effectiveFlour/1000)} kg</td>
+                  </tr>
+                  {recipe.ingredients.map(i => {
+                    const g = round2(effectiveFlour*parseFloat(i.pct||0)/100);
+                    return (
+                      <tr key={i.id}>
+                        <td><div className="flex items-center gap-2"><div style={{width:8,height:8,borderRadius:2,background:i.color||'var(--text3)'}}></div>{i.name}</div></td>
+                        <td style={{textAlign:'center'}}>{round2(i.pct)}%</td>
+                        <td style={{textAlign:'right'}}><strong>{g} g</strong></td>
+                        <td style={{textAlign:'right',color:'var(--text2)',fontSize:12}}>{round2(g/1000)} kg</td>
+                      </tr>
+                    );
+                  })}
+                  <tr style={{borderTop:'2px solid var(--border)',background:'var(--surface2)'}}>
+                    <td><strong>TOTAL MASA</strong></td>
+                    <td style={{textAlign:'center',fontWeight:700}}>{round2(totalPct)}%</td>
+                    <td style={{textAlign:'right',fontWeight:700}}>{round2(totalWeight)} g</td>
+                    <td style={{textAlign:'right',fontWeight:700,fontSize:12}}>{round2(totalWeight/1000)} kg</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div style={{width:130,textAlign:'center',flexShrink:0}}>
+              <DonutChart segments={segments} size={120} />
+              <div style={{marginTop:8}}>
+                {[{name:'Harina',color:'var(--accent)',pct:100},...recipe.ingredients].map(i=>(
+                  <div key={i.id||i.name} style={{display:'flex',alignItems:'center',gap:5,fontSize:11,marginBottom:3}}>
+                    <div style={{width:8,height:8,borderRadius:2,background:i.color||'var(--accent)',flexShrink:0}}></div>
+                    <span style={{flex:1,textAlign:'left',color:'var(--text2)'}}>{i.name}</span>
+                    <span style={{fontWeight:600}}>{round2(parseFloat(i.pct)||0)}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STAGES tab */}
+      {tab === 'stages' && (
+        <div>
+          <p style={{fontSize:13,color:'var(--text2)',marginBottom:14,lineHeight:1.55}}>
+            Las cantidades de cada etapa están calculadas automáticamente según la escala que configuraste arriba.
+          </p>
+          {(recipe.stages||[]).map(stage => {
+            const isOpen = openStages.includes(stage.id);
+            const stageColor = stage.color || 'var(--accent)';
+            const stageBg   = stage.colorBg || 'var(--accent-bg)';
+            const stageBdr  = stage.colorBorder || stage.color || 'var(--border)';
+            return (
+              <div key={stage.id} className="stage-block" style={{borderColor: stageBdr, background: 'var(--surface)'}}>
+                <div className="stage-header" style={{background: stageBg}}
+                  onClick={() => toggleStage(stage.id)}>
+                  <div>
+                    <div className="stage-label" style={{color: stageColor}}>{stage.label}</div>
+                    {stage.timing && <div className="stage-timing" style={{color: stageColor}}>⏱ {stage.timing}</div>}
+                  </div>
+                  <div style={{fontSize:18,color:stageColor,transition:'transform .2s',transform:isOpen?'rotate(180deg)':'rotate(0deg)'}}>⌄</div>
+                </div>
+                {isOpen && (
+                  <div className="stage-body">
+                    {stage.notes && (
+                      <div style={{margin:'12px 0 4px',padding:'10px 12px',background:'var(--amber-bg)',border:'1px solid var(--amber)',borderRadius:8,fontSize:12.5,color:'var(--amber)',lineHeight:1.5}}>
+                        💡 {stage.notes}
+                      </div>
+                    )}
+                    {stage.ingredients && stage.ingredients.length > 0 && (
+                      <>
+                        <div className="stage-sub-title" style={{color:stageColor}}>Ingredientes de esta etapa</div>
+                        <div style={{overflowX:'auto'}}>
+                          <table style={{width:'100%',fontSize:13,minWidth:360}}>
+                            <thead>
+                              <tr>
+                                <th style={{fontSize:10}}>Ingrediente</th>
+                                <th style={{fontSize:10,textAlign:'right'}}>%</th>
+                                <th style={{fontSize:10,textAlign:'right'}}>Gramos</th>
+                                <th style={{fontSize:10}}>Nota</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {stage.ingredients.map((si, idx) => {
+                                const g = round2(effectiveFlour * parseFloat(si.pct||0) / 100);
+                                return (
+                                  <tr key={idx}>
+                                    <td style={{fontWeight:600,fontSize:13}}>{si.name}</td>
+                                    <td style={{textAlign:'right',fontWeight:700,color:stageColor}}>{si.pct > 0 ? si.pct+'%' : '—'}</td>
+                                    <td style={{textAlign:'right',fontWeight:700}}>{si.pct > 0 ? g+' g' : '—'}</td>
+                                    <td style={{fontSize:11.5,color:'var(--text3)',fontStyle:'italic'}}>{si.note}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* PROCEDURE tab */}
+      {tab === 'procedure' && (
+        <div>
+          {(recipe.stages||[]).map(stage => {
+            if (!stage.procedure || stage.procedure.length === 0) return null;
+            const stageColor = stage.color || 'var(--accent)';
+            const stageBg   = stage.colorBg || 'var(--accent-bg)';
+            return (
+              <div key={stage.id} style={{marginBottom:20}}>
+                <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',background:stageBg,borderRadius:8,marginBottom:10,borderLeft:`4px solid ${stageColor}`}}>
+                  <div>
+                    <div style={{fontWeight:700,fontSize:14,color:stageColor}}>{stage.label}</div>
+                    {stage.timing && <div style={{fontSize:11,color:stageColor,opacity:.8,marginTop:2}}>⏱ {stage.timing}</div>}
+                  </div>
+                </div>
+                {stage.procedure.map((step, idx) => (
+                  <div key={idx} className="procedure-step">
+                    <div className="procedure-num" style={{background:stageColor}}>{idx+1}</div>
+                    <div className="procedure-text">{step}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RecipeViewModal({ recipe: initialRecipe, onClose, onEdit, onDelete, onDuplicate, onToggleFav }) {
+  const [recipe, setRecipe] = useState(initialRecipe);
+
+  // Scaling mode: 'flour' | 'pieces'
+  const [scaleMode, setScaleMode] = useState('flour');
+  // String states so typing intermediate values (e.g. clearing to type "20") never gets clobbered
+  const [flourStr,      setFlourStr]      = useState(String(initialRecipe.flour));
+  const [piecesStr,     setPiecesStr]     = useState('1');
+  const [pieceWeightStr,setPieceWeightStr]= useState('300');
+  const [lossRateStr,   setLossRateStr]   = useState('15');
+
+  // Parsed values used only for calculations
+  const flour       = Math.max(1,  parseFloat(flourStr)       || 1);
+  const pieces      = Math.max(1,  parseInt(piecesStr)        || 1);
+  const pieceWeight = Math.max(1,  parseFloat(pieceWeightStr) || 1);
+  const lossRate    = Math.min(99, Math.max(0, parseFloat(lossRateStr) || 0));
+
+  // Derive effective flour from the selected mode
+  const effectiveFlour = useMemo(() => {
+    if (scaleMode === 'flour') return flour;
+    if (scaleMode === 'pieces') {
+      const rawTotal = (pieces * pieceWeight) / Math.max(0.01, 1 - lossRate / 100);
+      const totalPctFactor = 1 + recipe.ingredients.reduce((s, i) => s + parseFloat(i.pct || 0) / 100, 0);
+      return rawTotal / totalPctFactor;
+    }
+    return flour;
+  }, [scaleMode, flour, pieces, pieceWeight, lossRate, recipe.ingredients]);
+
+  const totalPct = recipe.ingredients.reduce((s,i) => s + parseFloat(i.pct||0), 0) + 100;
+  const totalWeight = effectiveFlour + recipe.ingredients.reduce((s,i) => s + effectiveFlour*parseFloat(i.pct||0)/100, 0);
+  const water = recipe.ingredients.find(i=>i.name==='Agua');
+  const hydration = water ? water.pct : 0;
+  const piecesFinal = scaleMode === 'pieces' ? pieces : (pieceWeight > 0 ? round2(totalWeight * (1 - lossRate/100) / pieceWeight) : '—');
+  const pieceWeightFinal = scaleMode === 'pieces' ? pieceWeight : round2(totalWeight * (1 - lossRate/100) / Math.max(pieces,1));
+
+  const segments = [
+    { color: 'var(--accent)', value: effectiveFlour },
+    ...recipe.ingredients.map(i => ({ color: i.color, value: effectiveFlour*parseFloat(i.pct||0)/100 }))
+  ];
+
+  function printRecipe() {
+    const win = window.open('','_blank');
+    const totalW = round2(totalWeight);
+    win.document.write(`<html><head><title>${recipe.name}</title>
+    <style>body{font-family:sans-serif;padding:24px;color:#1a1714;max-width:600px}
+    h1{font-size:22px;color:#c44b2b;border-bottom:2px solid #c44b2b;padding-bottom:8px;margin-bottom:4px}
+    .meta{color:#666;font-size:13px;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th{background:#f5f0e8;padding:8px 10px;text-align:left;font-size:12px;border:1px solid #ddd}
+    td{padding:8px 10px;border:1px solid #ddd;font-size:14px}
+    .total{font-weight:700;background:#f5f0e8}
+    .info{background:#fdf0ec;border:1px solid #c44b2b;padding:12px;border-radius:8px;margin-bottom:16px;font-size:13px;color:#c44b2b}
+    </style></head><body>
+    <h1>🥖 ${recipe.name}</h1>
+    <div class="meta">${recipe.category}${recipe.description ? ' · ' + recipe.description : ''}</div>
+    <div class="info">
+      Harina base: <strong>${round2(effectiveFlour)} g</strong> &nbsp;·&nbsp;
+      Hidratación: <strong>${round2(hydration)}%</strong> &nbsp;·&nbsp;
+      Peso total masa: <strong>${totalW} g</strong><br/>
+      Piezas: <strong>${scaleMode==='pieces'?pieces:piecesFinal}</strong> &nbsp;·&nbsp;
+      Peso por pieza (cocido): <strong>${pieceWeightFinal} g</strong> &nbsp;·&nbsp;
+      Merma: <strong>${lossRate}%</strong>
+    </div>
+    <table>
+    <thead><tr><th>Ingrediente</th><th>% Panadero</th><th>Gramos</th><th>Kg</th></tr></thead>
+    <tbody>
+    <tr><td><strong>Harina</strong></td><td>100%</td><td><strong>${round2(effectiveFlour)} g</strong></td><td>${round2(effectiveFlour/1000)} kg</td></tr>
+    ${recipe.ingredients.map(i=>`<tr><td>${i.name}</td><td>${i.pct}%</td><td><strong>${round2(effectiveFlour*parseFloat(i.pct||0)/100)} g</strong></td><td>${round2(effectiveFlour*parseFloat(i.pct||0)/100000)} kg</td></tr>`).join('')}
+    <tr class="total"><td>TOTAL MASA</td><td>${round2(totalPct)}%</td><td>${totalW} g</td><td>${round2(totalW/1000)} kg</td></tr>
+    </tbody></table>
+    </body></html>`);
+    win.document.close(); win.print();
+  }
+
+  function exportJSON() {
+    const exportData = { ...recipe, scaledFlour: round2(effectiveFlour), scaledTotal: round2(totalWeight), pieces: scaleMode==='pieces'?pieces:piecesFinal, pieceWeight: pieceWeightFinal };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${recipe.name.replace(/\s+/g,'-')}.json`;
+    a.click();
+    toast('Exportado como JSON', '📄');
+  }
+
+  const scaleModes = [
+    { id: 'flour', label: '🌾 Por harina', desc: 'Ingresá gramos de harina' },
+    { id: 'pieces', label: '🍕 Por piezas', desc: 'Ingresá cantidad y peso por pieza' },
+  ];
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{maxWidth:660}}>
+        <div className="modal-header">
+          <div>
+            <div className="modal-title">{recipe.name}</div>
+            <span className="badge badge-blue" style={{marginTop:4}}>{recipe.category}</span>
+          </div>
+          <div className="flex gap-2">
+            <button style={{fontSize:20,cursor:'pointer',background:'none'}} onClick={() => { onToggleFav(); setRecipe(r=>({...r,favorite:!r.favorite})); }}>
+              {recipe.favorite ? '⭐' : '☆'}
+            </button>
+            <button className="btn-icon btn-ghost" onClick={onClose}>✕</button>
+          </div>
+        </div>
+        <div className="modal-body">
+          {recipe.description && <p style={{color:'var(--text2)',fontSize:14,marginBottom:14,lineHeight:1.6}}>{recipe.description}</p>}
+
+          {/* Scaling panel */}
+          <div className="card mb-3" style={{background:'var(--surface2)',border:'1.5px solid var(--border)'}}>
+            <div className="card-body" style={{padding:14}}>
+              <div style={{fontWeight:700,fontSize:12,textTransform:'uppercase',letterSpacing:'.06em',color:'var(--text3)',marginBottom:10}}>
+                ⚖️ Escala de producción
+              </div>
+              {/* Mode selector */}
+              <div className="tabs" style={{marginBottom:12}}>
+                {scaleModes.map(m => (
+                  <div key={m.id} className={`tab${scaleMode===m.id?' active':''}`}
+                    onClick={() => setScaleMode(m.id)} style={{fontSize:12}}>
+                    {m.label}
+                  </div>
+                ))}
+              </div>
+
+              {scaleMode === 'flour' && (
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Harina (g)</div>
+                    <input type="number" className="input input-sm" value={flourStr} min={1}
+                      onChange={e => setFlourStr(e.target.value)} />
+                  </div>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Peso por pieza (g)</div>
+                    <input type="number" className="input input-sm" value={pieceWeightStr} min={1}
+                      onChange={e => setPieceWeightStr(e.target.value)} />
+                  </div>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Merma cocción (%)</div>
+                    <input type="number" className="input input-sm" value={lossRateStr} min={0} max={50} step={0.5}
+                      onChange={e => setLossRateStr(e.target.value)} />
+                  </div>
+                </div>
+              )}
+
+              {scaleMode === 'pieces' && (
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Cantidad de piezas</div>
+                    <input type="number" className="input input-sm" value={piecesStr} min={1}
+                      onChange={e => setPiecesStr(e.target.value)} />
+                  </div>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Peso por pieza (g)</div>
+                    <input type="number" className="input input-sm" value={pieceWeightStr} min={1}
+                      onChange={e => setPieceWeightStr(e.target.value)} />
+                  </div>
+                  <div className="field" style={{marginBottom:0}}>
+                    <div className="field-label">Merma cocción (%)</div>
+                    <input type="number" className="input input-sm" value={lossRateStr} min={0} max={50} step={0.5}
+                      onChange={e => setLossRateStr(e.target.value)} />
+                  </div>
+                </div>
+              )}
+
+              {/* Result summary strip */}
+              <div style={{display:'flex',gap:8,marginTop:12,flexWrap:'wrap'}}>
+                <div style={{flex:1,minWidth:100,background:'var(--surface)',borderRadius:8,padding:'8px 12px',textAlign:'center'}}>
+                  <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',color:'var(--text3)',letterSpacing:'.05em'}}>Harina</div>
+                  <div style={{fontWeight:800,fontSize:16,color:'var(--accent)'}}>{round2(effectiveFlour)} g</div>
+                </div>
+                <div style={{flex:1,minWidth:100,background:'var(--surface)',borderRadius:8,padding:'8px 12px',textAlign:'center'}}>
+                  <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',color:'var(--text3)',letterSpacing:'.05em'}}>Masa cruda</div>
+                  <div style={{fontWeight:800,fontSize:16}}>{round2(totalWeight)} g</div>
+                </div>
+                <div style={{flex:1,minWidth:100,background:'var(--surface)',borderRadius:8,padding:'8px 12px',textAlign:'center'}}>
+                  <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',color:'var(--text3)',letterSpacing:'.05em'}}>Piezas</div>
+                  <div style={{fontWeight:800,fontSize:16,color:'var(--blue)'}}>{scaleMode==='pieces'?pieces:piecesFinal}</div>
+                </div>
+                <div style={{flex:1,minWidth:100,background:'var(--surface)',borderRadius:8,padding:'8px 12px',textAlign:'center'}}>
+                  <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',color:'var(--text3)',letterSpacing:'.05em'}}>c/pieza (cocida)</div>
+                  <div style={{fontWeight:800,fontSize:16,color:'var(--green)'}}>{scaleMode==='pieces'?pieceWeight:round2(pieceWeightFinal)} g</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Inner tabs: Fórmula / Proceso */}
+          {recipe.stages && recipe.stages.length > 0 ? (
+            <RecipeDetailTabs recipe={recipe} effectiveFlour={effectiveFlour} totalWeight={totalWeight} hydration={hydration} totalPct={totalPct} segments={segments} />
+          ) : (
+            <>
+              {/* Stats row */}
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,marginBottom:14}}>
+                <div className="stat-card"><div className="stat-label">Hidratación</div><div className="stat-value" style={{color:'var(--blue)',fontSize:20}}>{round2(hydration)}%</div></div>
+                <div className="stat-card"><div className="stat-label">% Total</div><div className="stat-value" style={{fontSize:20}}>{round2(totalPct)}%</div></div>
+                <div className="stat-card"><div className="stat-label">Masa total</div><div className="stat-value" style={{fontSize:20}}>{round2(totalWeight)} g</div></div>
+              </div>
+              {/* Table + chart */}
+              <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'flex-start'}}>
+                <div style={{flex:1,minWidth:220,overflowX:'auto'}}>
+                  <table style={{width:'100%',fontSize:14}}>
+                    <thead>
+                      <tr>
+                        <th>Ingrediente</th>
+                        <th style={{textAlign:'center'}}>%</th>
+                        <th style={{textAlign:'right'}}>Gramos</th>
+                        <th style={{textAlign:'right'}}>Kg</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><div className="flex items-center gap-2"><div style={{width:8,height:8,borderRadius:2,background:'var(--accent)'}}></div><strong>Harina</strong></div></td>
+                        <td style={{textAlign:'center',fontWeight:700,color:'var(--accent)'}}>100%</td>
+                        <td style={{textAlign:'right'}}><strong>{round2(effectiveFlour)} g</strong></td>
+                        <td style={{textAlign:'right',color:'var(--text2)',fontSize:12}}>{round2(effectiveFlour/1000)} kg</td>
+                      </tr>
+                      {recipe.ingredients.map(i => {
+                        const g = round2(effectiveFlour*parseFloat(i.pct||0)/100);
+                        return (
+                          <tr key={i.id}>
+                            <td><div className="flex items-center gap-2"><div style={{width:8,height:8,borderRadius:2,background:i.color}}></div>{i.name}</div></td>
+                            <td style={{textAlign:'center'}}>{round2(i.pct)}%</td>
+                            <td style={{textAlign:'right'}}><strong>{g} g</strong></td>
+                            <td style={{textAlign:'right',color:'var(--text2)',fontSize:12}}>{round2(g/1000)} kg</td>
+                          </tr>
+                        );
+                      })}
+                      <tr style={{borderTop:'2px solid var(--border)',background:'var(--surface2)'}}>
+                        <td><strong>TOTAL</strong></td>
+                        <td style={{textAlign:'center',fontWeight:700}}>{round2(totalPct)}%</td>
+                        <td style={{textAlign:'right',fontWeight:700}}>{round2(totalWeight)} g</td>
+                        <td style={{textAlign:'right',fontWeight:700,fontSize:12}}>{round2(totalWeight/1000)} kg</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div style={{width:130,textAlign:'center',flexShrink:0}}>
+                  <DonutChart segments={segments} size={120} />
+                  <div style={{marginTop:8}}>
+                    {[{name:'Harina',color:'var(--accent)',pct:100},...recipe.ingredients].map(i=>(
+                      <div key={i.id||i.name} style={{display:'flex',alignItems:'center',gap:5,fontSize:11,marginBottom:3}}>
+                        <div style={{width:8,height:8,borderRadius:2,background:i.color,flexShrink:0}}></div>
+                        <span style={{flex:1,textAlign:'left',color:'var(--text2)'}}>{i.name}</span>
+                        <span style={{fontWeight:600}}>{round2(parseFloat(i.pct)||0)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="modal-footer" style={{flexWrap:'wrap',gap:8}}>
+          <button className="btn btn-ghost btn-sm" onClick={exportJSON}>📄 JSON</button>
+          <button className="btn btn-ghost btn-sm" onClick={printRecipe}>🖨️ Imprimir</button>
+          <button className="btn btn-secondary btn-sm" onClick={onDuplicate}>📋 Duplicar</button>
+          {!recipe.preset && <button className="btn btn-danger btn-sm" onClick={onDelete}>🗑️ Eliminar</button>}
+          <button className="btn btn-primary btn-sm" onClick={onEdit}>✏️ Editar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── COSTS MODULE ───────────────────────────────────── */
+function Costs() {
+  // Precios aproximados Córdoba, Argentina — referencia mercado local junio 2026 ($/kg o $/L)
+  const [prices, setPrices] = useState({
+    'Harina': 2400,          // Harina 000/0000 — bolsa 25 kg ~$60.000
+    'Agua': 4,               // Agua de red, valor simbólico
+    'Sal': 1200,             // Sal fina por kg
+    'Levadura fresca': 5500, // Levadura fresca — cubo 500 g ~$2.750
+    'Levadura seca': 16000,  // Levadura seca activa — sobre 10 g ~$160
+    'Aceite': 4800,          // Aceite de girasol por litro
+    'Azúcar': 2000,          // Azúcar por kg
+    'Miel': 11000,           // Miel pura por kg
+    'Manteca': 9500,         // Manteca — paquete 200 g ~$1.900
+    'Huevos': 7000,          // Huevos por kg — docena ~$3.000 (aprox 55 g/huevo)
+    'Leche': 1900,           // Leche entera por litro — sachet 1 L
+    'Masa madre': 0,         // Casero, costo propio
+  });
+  const [flour, setFlour] = useState(1000);
+  const [ingredients, setIngredients] = useState([
+    { id: uid(), name: 'Agua', pct: 65 },
+    { id: uid(), name: 'Sal', pct: 2 },
+    { id: uid(), name: 'Levadura fresca', pct: 1 },
+  ]);
+  const [pieces, setPieces] = useState(10);
+  const [marginPct, setMarginPct] = useState(40);
+
+  function calcCost(name, grams) {
+    const pricePerKg = prices[name] || 0;
+    return (grams / 1000) * pricePerKg;
+  }
+
+  const flourCost = calcCost('Harina', flour);
+  const ingrCosts = ingredients.map(i => ({
+    ...i,
+    grams: round2(flour * parseFloat(i.pct||0) / 100),
+    cost: calcCost(i.name, flour * parseFloat(i.pct||0) / 100)
+  }));
+  const totalCost = flourCost + ingrCosts.reduce((s,i) => s + i.cost, 0);
+  const costPerPiece = pieces > 0 ? totalCost / pieces : 0;
+  const suggestedPrice = costPerPiece / (1 - marginPct/100);
+
+  function updateIngr(id, field, val) {
+    setIngredients(prev => prev.map(i => i.id===id ? {...i,[field]:val} : i));
+  }
+  function removeIngr(id) { setIngredients(prev => prev.filter(i => i.id!==id)); }
+
+  const currency = (n) => `$${round2(n).toLocaleString('es-AR', {minimumFractionDigits:2})}`;
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">💰 Costos</div>
+        <div className="page-subtitle">Calculá el costo de tu receta y el precio de venta sugerido · Precios de referencia Córdoba, Argentina junio 2026</div>
+      </div>
+
+      <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>
+        {/* Prices */}
+        <div className="card" style={{flex:'1',minWidth:260}}>
+          <div className="card-header"><span className="card-title">Precios por kg</span><span className="badge badge-amber" style={{marginLeft:'auto',fontSize:10}}>📍 Córdoba 2025</span></div>
+          <div className="card-body" style={{padding:'12px 16px'}}>
+            <div style={{fontSize:11,color:'var(--text3)',marginBottom:10,lineHeight:1.4}}>Precios de referencia del mercado cordobés — junio 2026. Editables según tus proveedores.</div>
+            {Object.keys(prices).map(name => (
+              <div key={name} className="flex items-center gap-2 mb-2">
+                <span style={{flex:1,fontSize:13}}>{name}</span>
+                <span style={{fontSize:12,color:'var(--text3)'}}>$/kg</span>
+                <input type="number" className="input input-sm" value={prices[name]} min={0} step={0.01}
+                  onChange={e => setPrices(p=>({...p,[name]:parseFloat(e.target.value)||0}))}
+                  style={{width:80,textAlign:'right'}} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Recipe */}
+        <div style={{flex:'2',minWidth:300,display:'flex',flexDirection:'column',gap:16}}>
+          <div className="card">
+            <div className="card-header"><span className="card-title">Receta</span></div>
+            <div className="card-body">
+              <div className="grid-2">
+                <div className="field">
+                  <div className="field-label">Harina (g)</div>
+                  <input type="number" className="input" value={flour} min={1}
+                    onChange={e => setFlour(parseFloat(e.target.value)||1)} />
+                </div>
+                <div className="field">
+                  <div className="field-label">Cantidad de piezas</div>
+                  <input type="number" className="input" value={pieces} min={1}
+                    onChange={e => setPieces(parseInt(e.target.value)||1)} />
+                </div>
+              </div>
+              <div className="field">
+                <div className="field-label">Margen de ganancia (%)</div>
+                <input type="number" className="input" value={marginPct} min={0} max={95}
+                  onChange={e => setMarginPct(parseFloat(e.target.value)||0)} />
+              </div>
+
+              {ingredients.map(ingr => (
+                <div key={ingr.id} style={{display:'grid',gridTemplateColumns:'1fr 70px 28px',gap:8,marginBottom:8,alignItems:'center'}}>
+                  <select className="input input-sm" value={ingr.name}
+                    onChange={e => updateIngr(ingr.id,'name',e.target.value)}>
+                    {INGREDIENT_PRESETS.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+                  </select>
+                  <div className="flex items-center gap-1">
+                    <input type="number" className="input input-sm" value={ingr.pct} min={0} step={0.1}
+                      onChange={e => updateIngr(ingr.id,'pct',parseFloat(e.target.value)||0)}
+                      style={{textAlign:'center'}} />
+                    <span style={{fontSize:11,color:'var(--text3)'}}>%</span>
+                  </div>
+                  <button className="btn-icon btn-ghost" onClick={() => removeIngr(ingr.id)} style={{color:'var(--text3)'}}>✕</button>
+                </div>
+              ))}
+              <button className="btn btn-secondary btn-sm w-full mt-2"
+                onClick={() => setIngredients(p=>[...p,{id:uid(),name:'Agua',pct:0}])}>
+                + Agregar ingrediente
+              </button>
+            </div>
+          </div>
+
+          {/* Results */}
+          <div className="card">
+            <div className="card-header"><span className="card-title">📊 Resultados</span></div>
+            <div className="card-body" style={{padding:0}}>
+              <table>
+                <thead><tr><th>Ingrediente</th><th>Cantidad</th><th>Costo</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Harina</strong></td>
+                    <td>{round2(flour)} g</td>
+                    <td>{currency(flourCost)}</td>
+                  </tr>
+                  {ingrCosts.map(i => (
+                    <tr key={i.id}>
+                      <td>{i.name}</td>
+                      <td>{i.grams} g</td>
+                      <td>{currency(i.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{padding:'16px 20px',background:'var(--surface2)',borderTop:'2px solid var(--border)'}}>
+                <div className="grid-3">
+                  <div className="stat-card" style={{background:'var(--surface)'}}>
+                    <div className="stat-label">Costo total</div>
+                    <div className="stat-value" style={{fontSize:18}}>{currency(totalCost)}</div>
+                  </div>
+                  <div className="stat-card" style={{background:'var(--surface)'}}>
+                    <div className="stat-label">Costo por unidad</div>
+                    <div className="stat-value" style={{fontSize:18,color:'var(--amber)'}}>{currency(costPerPiece)}</div>
+                  </div>
+                  <div className="stat-card" style={{background:'var(--green-bg)',border:'1px solid var(--green)'}}>
+                    <div className="stat-label">Precio sugerido</div>
+                    <div className="stat-value" style={{fontSize:18,color:'var(--green)'}}>{currency(suggestedPrice)}</div>
+                    <div className="stat-sub">Con {marginPct}% de margen</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── FERMENTATION MODULE ────────────────────────────── */
+function Fermentation() {
+  const [ambientTemp, setAmbientTemp] = useState(22);
+  const [doughTemp, setDoughTemp] = useState(24);
+  const [hours, setHours] = useState(4);
+  const [flourWeight, setFlourWeight] = useState(1000);
+  const [ferType, setFerType] = useState('bulk'); // bulk | cold
+
+  // Approximation based on temperature and time
+  function calcYeast() {
+    const avgTemp = (ambientTemp + doughTemp) / 2;
+    // Base: 1g fresh yeast per kg flour at 20°C for 4 hours
+    const baseYeast = 10; // grams per kg flour
+    const tempFactor = Math.pow(0.85, (avgTemp - 20) / 2);
+    const timeFactor = 4 / Math.max(hours, 0.5);
+    const coldFactor = ferType === 'cold' ? 0.3 : 1;
+    const yeast = round2(baseYeast * tempFactor * timeFactor * coldFactor * (flourWeight / 1000));
+    return Math.max(0.05, Math.min(30, yeast));
+  }
+
+  const yeastGrams = calcYeast();
+  const yeastPct = round2((yeastGrams / flourWeight) * 100);
+  const avgTemp = (ambientTemp + doughTemp) / 2;
+
+  const getTempColor = (t) => t < 18 ? '#60a5fa' : t < 24 ? '#34d399' : t < 28 ? '#f59e0b' : '#ef4444';
+
+  const ferStages = [
+    { name: 'Autólisis (opcional)', time: '20-30 min', temp: '-', notes: 'Mezclar harina + agua sin levadura ni sal' },
+    { name: 'Amasado', time: '10-15 min', temp: '22-26°C', notes: 'Incorporar todos los ingredientes' },
+    { name: 'Fermentación en bloque', time: `${ferType==='cold'?8:Math.round(hours)} h`, temp: ferType==='cold'?'4°C':`${avgTemp}°C`, notes: ferType==='cold'?'Heladera toda la noche':'A temperatura ambiente' },
+    { name: 'Armado / Boleado', time: '15-30 min', temp: 'Ambiente', notes: 'Desgasificar suavemente y dar forma' },
+    { name: 'Aprestado final', time: `${Math.round(hours/2)} h`, temp: `${avgTemp}°C`, notes: 'Última fermentación antes de hornear' },
+  ];
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">⏱️ Fermentación</div>
+        <div className="page-subtitle">Calculadora de levadura según temperatura y tiempo</div>
+      </div>
+
+      <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>
+        <div className="card" style={{flex:'1',minWidth:260}}>
+          <div className="card-header"><span className="card-title">Parámetros</span></div>
+          <div className="card-body">
+            <div className="field">
+              <div className="field-label">Tipo de fermentación</div>
+              <div className="tabs" style={{marginBottom:0}}>
+                <div className={`tab${ferType==='bulk'?' active':''}`} onClick={()=>setFerType('bulk')}>🌡️ Ambiente</div>
+                <div className={`tab${ferType==='cold'?' active':''}`} onClick={()=>setFerType('cold')}>❄️ Fría</div>
+              </div>
+            </div>
+            <div className="field">
+              <div className="field-label">Harina (g)</div>
+              <input type="number" className="input" value={flourWeight} min={1}
+                onChange={e => setFlourWeight(parseFloat(e.target.value)||1)} />
+            </div>
+            <div className="field">
+              <div className="field-label">Temperatura ambiente (°C)</div>
+              <input type="number" className="input" value={ambientTemp} min={1} max={45}
+                onChange={e => setAmbientTemp(parseFloat(e.target.value)||20)} />
+              <div className="progress-bar mt-2">
+                <div className="progress-fill" style={{width:`${(ambientTemp/45)*100}%`,background:getTempColor(ambientTemp)}}></div>
+              </div>
+            </div>
+            <div className="field">
+              <div className="field-label">Temperatura de la masa (°C)</div>
+              <input type="number" className="input" value={doughTemp} min={1} max={40}
+                onChange={e => setDoughTemp(parseFloat(e.target.value)||24)} />
+              <div className="progress-bar mt-2">
+                <div className="progress-fill" style={{width:`${(doughTemp/40)*100}%`,background:getTempColor(doughTemp)}}></div>
+              </div>
+            </div>
+            <div className="field">
+              <div className="field-label">Horas de fermentación</div>
+              <input type="number" className="input" value={hours} min={0.5} max={72} step={0.5}
+                onChange={e => setHours(parseFloat(e.target.value)||1)} />
+            </div>
+          </div>
+        </div>
+
+        <div style={{flex:'1',minWidth:260,display:'flex',flexDirection:'column',gap:16}}>
+          <div className="card" style={{background:'var(--accent-bg)',border:'1.5px solid var(--accent)'}}>
+            <div className="card-header"><span className="card-title" style={{color:'var(--accent)'}}>🧮 Levadura sugerida</span></div>
+            <div className="card-body">
+              <div style={{textAlign:'center'}}>
+                <div style={{fontSize:48,fontWeight:800,color:'var(--accent)',letterSpacing:'-2px'}}>{yeastGrams} g</div>
+                <div style={{fontSize:14,color:'var(--text2)',marginBottom:4}}>Levadura fresca</div>
+                <div className="badge badge-amber">{yeastPct}% sobre harina</div>
+              </div>
+              <div className="divider"></div>
+              <div className="grid-2" style={{gap:10}}>
+                <div className="stat-card">
+                  <div className="stat-label">Levadura seca</div>
+                  <div className="stat-value" style={{fontSize:18}}>{round2(yeastGrams/3)} g</div>
+                  <div className="stat-sub">÷3 regla</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Temp. promedio</div>
+                  <div className="stat-value" style={{fontSize:18,color:getTempColor(avgTemp)}}>{avgTemp}°C</div>
+                </div>
+              </div>
+              <div style={{marginTop:12,padding:12,background:'var(--surface2)',borderRadius:8,fontSize:13,color:'var(--text2)',lineHeight:1.5}}>
+                ⚠️ Estos valores son aproximados. La fermentación depende de muchos factores (tipo de harina, hidratación, minerales del agua). Ajustá según tu experiencia.
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header"><span className="card-title">📋 Proceso sugerido</span></div>
+            <div className="card-body" style={{padding:0}}>
+              {ferStages.map((stage, i) => (
+                <div key={i} style={{display:'flex',gap:12,padding:'12px 16px',borderBottom:i<ferStages.length-1?'1px solid var(--border)':'none'}}>
+                  <div style={{width:24,height:24,borderRadius:'50%',background:'var(--accent)',color:'white',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:800,flexShrink:0}}>
+                    {i+1}
+                  </div>
+                  <div>
+                    <div style={{fontWeight:600,fontSize:14,marginBottom:2}}>{stage.name}</div>
+                    <div style={{fontSize:12,color:'var(--text2)'}}>{stage.time} · {stage.temp}</div>
+                    <div style={{fontSize:12,color:'var(--text3)',marginTop:2}}>{stage.notes}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── EXPORT MODULE ──────────────────────────────────── */
+function Export() {
+  const [recipes, setRecipes] = useState([]);
+  const [selected, setSelected] = useState([]);
+  useEffect(() => { dbGetAll('recipes').then(setRecipes); }, []);
+
+  function toggle(id) {
+    setSelected(prev => prev.includes(id) ? prev.filter(x=>x!==id) : [...prev, id]);
+  }
+  function selectAll() { setSelected(recipes.map(r=>r.id)); }
+  function clearAll() { setSelected([]); }
+
+  function exportJSON() {
+    const data = recipes.filter(r => selected.includes(r.id));
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='recetas-maestro-panadero.json'; a.click();
+    toast(`${data.length} recetas exportadas como JSON`, '📄');
+  }
+
+  function exportCSV() {
+    const data = recipes.filter(r => selected.includes(r.id));
+    let csv = 'Nombre,Categoría,Harina (g),Ingrediente,% Panadero,Gramos\n';
+    data.forEach(r => {
+      csv += `"${r.name}","${r.category}",${r.flour},"Harina",100%,${r.flour}\n`;
+      r.ingredients.forEach(i => {
+        csv += `"${r.name}","${r.category}",${r.flour},"${i.name}",${i.pct}%,${round2(r.flour*i.pct/100)}\n`;
+      });
+    });
+    const blob = new Blob([csv],{type:'text/csv'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='recetas-maestro-panadero.csv'; a.click();
+    toast(`${data.length} recetas exportadas como CSV`, '📊');
+  }
+
+  function exportPrint() {
+    const data = recipes.filter(r => selected.includes(r.id));
+    const win = window.open('','_blank');
+    let html = `<html><head><title>Recetas - Maestro Panadero</title>
+    <style>body{font-family:sans-serif;padding:20px;color:#1a1714}h1{font-size:24px;margin-bottom:4px}
+    .recipe{page-break-after:always;margin-bottom:40px}h2{font-size:18px;border-bottom:2px solid #c44b2b;padding-bottom:6px;color:#c44b2b}
+    table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:8px 10px;border:1px solid #ddd;text-align:left}
+    th{background:#f5f0e8;font-size:12px}p{color:#666;font-size:14px}</style></head><body>
+    <h1>🥖 Maestro Panadero</h1><p>${data.length} receta(s) seleccionada(s)</p><hr>`;
+    data.forEach(r => {
+      const total = r.flour + r.ingredients.reduce((s,i)=>s+r.flour*i.pct/100,0);
+      html += `<div class="recipe"><h2>${r.name}</h2>
+      <p><strong>Categoría:</strong> ${r.category} | <strong>Harina base:</strong> ${r.flour}g</p>
+      ${r.description?`<p>${r.description}</p>`:''}
+      <table><thead><tr><th>Ingrediente</th><th>% Panadero</th><th>Gramos</th></tr></thead><tbody>
+      <tr><td><strong>Harina</strong></td><td>100%</td><td>${r.flour} g</td></tr>
+      ${r.ingredients.map(i=>`<tr><td>${i.name}</td><td>${i.pct}%</td><td>${round2(r.flour*i.pct/100)} g</td></tr>`).join('')}
+      <tr style="background:#f5f0e8"><td><strong>TOTAL</strong></td><td></td><td><strong>${round2(total)} g</strong></td></tr>
+      </tbody></table></div>`;
+    });
+    html += '</body></html>';
+    win.document.write(html); win.document.close(); win.print();
+  }
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">📤 Exportar</div>
+        <div className="page-subtitle">Exportá tus recetas en diferentes formatos</div>
+      </div>
+
+      <div className="card mb-4">
+        <div className="card-header">
+          <span className="card-title">Seleccionar recetas</span>
+          <div className="flex gap-2" style={{marginLeft:'auto'}}>
+            <button className="btn btn-secondary btn-sm" onClick={selectAll}>Todas</button>
+            <button className="btn btn-ghost btn-sm" onClick={clearAll}>Ninguna</button>
+          </div>
+        </div>
+        <div className="card-body" style={{padding:'12px 16px'}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:8}}>
+            {recipes.map(r => (
+              <label key={r.id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:selected.includes(r.id)?'var(--accent-bg)':'var(--surface2)',borderRadius:8,cursor:'pointer',border:`1.5px solid ${selected.includes(r.id)?'var(--accent)':'transparent'}`}}>
+                <input type="checkbox" checked={selected.includes(r.id)} onChange={()=>toggle(r.id)} />
+                <div>
+                  <div style={{fontWeight:600,fontSize:13}}>{r.name}</div>
+                  <div style={{fontSize:11,color:'var(--text3)'}}>{r.category}</div>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:16}}>
+        <div className="card">
+          <div className="card-body" style={{textAlign:'center',padding:24}}>
+            <div style={{fontSize:40,marginBottom:12}}>📄</div>
+            <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>JSON</div>
+            <div style={{fontSize:13,color:'var(--text2)',marginBottom:16}}>Formato completo para importar y compartir recetas.</div>
+            <button className="btn btn-primary w-full" onClick={exportJSON} disabled={selected.length===0}>
+              Exportar JSON ({selected.length})
+            </button>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body" style={{textAlign:'center',padding:24}}>
+            <div style={{fontSize:40,marginBottom:12}}>📊</div>
+            <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>CSV / Excel</div>
+            <div style={{fontSize:13,color:'var(--text2)',marginBottom:16}}>Tabla compatible con Excel, Google Sheets y Numbers.</div>
+            <button className="btn btn-primary w-full" onClick={exportCSV} disabled={selected.length===0}>
+              Exportar CSV ({selected.length})
+            </button>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-body" style={{textAlign:'center',padding:24}}>
+            <div style={{fontSize:40,marginBottom:12}}>🖨️</div>
+            <div style={{fontWeight:700,fontSize:16,marginBottom:6}}>Imprimir / PDF</div>
+            <div style={{fontSize:13,color:'var(--text2)',marginBottom:16}}>Vista optimizada para imprimir o guardar como PDF.</div>
+            <button className="btn btn-primary w-full" onClick={exportPrint} disabled={selected.length===0}>
+              Imprimir ({selected.length})
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── SETTINGS ───────────────────────────────────────── */
+function Settings({ darkMode, setDarkMode }) {
+  const [currency, setCurrency] = useState('ARS');
+  const [weightUnit, setWeightUnit] = useState('g');
+
+  async function clearAll() {
+    if (!window.confirm('¿Borrar TODOS los datos? Esta acción no se puede deshacer.')) return;
+    const db = await openDB();
+    const tx = db.transaction(['recipes','costs','settings'],'readwrite');
+    tx.objectStore('recipes').clear();
+    tx.objectStore('costs').clear();
+    tx.objectStore('settings').clear();
+    tx.oncomplete = () => { toast('Datos borrados','🗑️'); setTimeout(()=>location.reload(),1000); };
+  }
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div className="page-title">⚙️ Configuración</div>
+        <div className="page-subtitle">Preferencias de la aplicación</div>
+      </div>
+
+      <div style={{display:'flex',flexDirection:'column',gap:16,maxWidth:500}}>
+        <div className="card">
+          <div className="card-header"><span className="card-title">Apariencia</span></div>
+          <div className="card-body">
+            <div className="flex items-center justify-between">
+              <div>
+                <div style={{fontWeight:600}}>Modo oscuro</div>
+                <div className="text-sm text-muted">Cambiar entre tema claro y oscuro</div>
+              </div>
+              <div className={`toggle${darkMode?' on':''}`} onClick={()=>setDarkMode(!darkMode)}></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><span className="card-title">Unidades</span></div>
+          <div className="card-body">
+            <div className="field">
+              <div className="field-label">Moneda</div>
+              <select className="input" value={currency} onChange={e=>setCurrency(e.target.value)}>
+                <option value="ARS">ARS — Peso argentino ($)</option>
+                <option value="USD">USD — Dólar ($)</option>
+                <option value="EUR">EUR — Euro (€)</option>
+                <option value="MXN">MXN — Peso mexicano ($)</option>
+                <option value="CLP">CLP — Peso chileno ($)</option>
+              </select>
+            </div>
+            <div className="field">
+              <div className="field-label">Unidad de peso</div>
+              <div className="flex gap-2">
+                <button className={`btn ${weightUnit==='g'?'btn-primary':'btn-secondary'} btn-sm`} onClick={()=>setWeightUnit('g')}>Gramos (g)</button>
+                <button className={`btn ${weightUnit==='oz'?'btn-primary':'btn-secondary'} btn-sm`} onClick={()=>setWeightUnit('oz')}>Onzas (oz)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><span className="card-title">Datos</span></div>
+          <div className="card-body">
+            <div style={{marginBottom:12,fontSize:14,color:'var(--text2)'}}>
+              Todos los datos se almacenan localmente en tu dispositivo usando IndexedDB. No se envía nada a servidores externos.
+            </div>
+            <button className="btn btn-danger" onClick={clearAll}>🗑️ Borrar todos los datos</button>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><span className="card-title">Instalar aplicación</span></div>
+          <div className="card-body">
+            <div style={{fontSize:14,color:'var(--text2)',lineHeight:1.6}}>
+              <strong>iPhone/iPad:</strong> Abrí Safari → Compartir → "Agregar a pantalla de inicio"<br/>
+              <strong>Android:</strong> Chrome → Menú → "Instalar aplicación"<br/>
+              <strong>Mac/Windows:</strong> Chrome o Edge → Barra de direcciones → ícono de instalación
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header"><span className="card-title">Acerca de</span></div>
+          <div className="card-body">
+            <div style={{textAlign:'center'}}>
+              <div style={{fontSize:48,marginBottom:8}}>🥖</div>
+              <div style={{fontWeight:800,fontSize:20,marginBottom:4}}>Maestro Panadero</div>
+              <div style={{color:'var(--text2)',fontSize:14}}>Versión 1.0.0</div>
+              <div style={{color:'var(--text3)',fontSize:13,marginTop:8}}>Calculadora profesional de recetas con porcentaje panadero</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── DASHBOARD ──────────────────────────────────────── */
+function Dashboard({ onNavigate }) {
+  const [recipeCount, setRecipeCount] = useState(0);
+  const [favCount, setFavCount] = useState(0);
+
+  useEffect(() => {
+    dbGetAll('recipes').then(rs => {
+      setRecipeCount(rs.length);
+      setFavCount(rs.filter(r=>r.favorite).length);
+    });
+  }, []);
+
+  const quickLinks = [
+    { icon: '🥖', title: 'Calculadora', desc: 'Porcentaje panadero', page: 'calculator', color: 'var(--accent)' },
+    { icon: '📦', title: 'Producción', desc: 'Calcular por piezas', page: 'production', color: 'var(--blue)' },
+    { icon: '🦠', title: 'Masa madre', desc: 'Aporte de harina y agua', page: 'sourdough', color: 'var(--green)' },
+    { icon: '📚', title: 'Recetario', desc: `${recipeCount} recetas guardadas`, page: 'recipes', color: 'var(--purple)' },
+    { icon: '💰', title: 'Costos', desc: 'Precio de venta sugerido', page: 'costs', color: 'var(--amber)' },
+    { icon: '⏱️', title: 'Fermentación', desc: 'Calculadora de levadura', page: 'fermentation', color: '#06b6d4' },
+  ];
+
+  const tips = [
+    '💡 La harina siempre es el 100% en el porcentaje panadero.',
+    '🌡️ A mayor temperatura, menor cantidad de levadura necesaria.',
+    '💧 Una hidratación mayor al 70% requiere mayor técnica de amasado.',
+    '🦠 La masa madre añade sabor y facilita la digestión.',
+    '⏰ La fermentación lenta en frío desarrolla más aromas.',
+    '🧂 La sal inhibe la levadura — nunca las pongas en contacto directo.',
+  ];
+  const [tipIdx] = useState(() => Math.floor(Math.random() * tips.length));
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <div style={{display:'flex',alignItems:'center',gap:14}}>
+          <div style={{fontSize:40}}>🥖</div>
+          <div>
+            <div className="page-title">Maestro Panadero</div>
+            <div className="page-subtitle">Tu asistente de panadería profesional</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tip */}
+      <div className="card mb-4" style={{background:'var(--accent-bg)',border:'1.5px solid var(--accent)'}}>
+        <div className="card-body" style={{padding:'14px 18px',fontSize:14,color:'var(--accent)',fontWeight:500}}>
+          {tips[tipIdx]}
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="stats-grid mb-4">
+        <div className="stat-card">
+          <div className="stat-label">Recetas totales</div>
+          <div className="stat-value">{recipeCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Favoritas</div>
+          <div className="stat-value" style={{color:'var(--amber)'}}>⭐ {favCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Módulos activos</div>
+          <div className="stat-value">9</div>
+          <div className="stat-sub">Completos</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Almacenamiento</div>
+          <div className="stat-value" style={{fontSize:16}}>IndexedDB</div>
+          <div className="stat-sub">100% local</div>
+        </div>
+      </div>
+
+      {/* Quick access */}
+      <div style={{fontWeight:700,fontSize:16,marginBottom:12}}>Acceso rápido</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:12,marginBottom:24}}>
+        {quickLinks.map(l => (
+          <div key={l.page} className="card" style={{cursor:'pointer',transition:'all .15s'}}
+            onClick={() => onNavigate(l.page)}
+            onMouseEnter={e => e.currentTarget.style.transform='translateY(-2px)'}
+            onMouseLeave={e => e.currentTarget.style.transform=''}>
+            <div className="card-body" style={{textAlign:'center',padding:'20px 12px'}}>
+              <div style={{fontSize:32,marginBottom:8}}>{l.icon}</div>
+              <div style={{fontWeight:700,fontSize:14,marginBottom:3}}>{l.title}</div>
+              <div style={{fontSize:12,color:'var(--text2)'}}>{l.desc}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Preset recipes */}
+      <div style={{fontWeight:700,fontSize:16,marginBottom:12}}>Recetas profesionales</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:10}}>
+        {PRESET_RECIPES.map(r => (
+          <div key={r.id} className="recipe-card" onClick={() => onNavigate('recipes')}>
+            <div className="badge badge-amber" style={{marginBottom:8,fontSize:10}}>Profesional</div>
+            <div style={{fontWeight:700,fontSize:14,marginBottom:4}}>{r.name}</div>
+            <div style={{fontSize:12,color:'var(--text2)'}}>
+              Hidratación: {r.ingredients.find(i=>i.name==='Agua')?.pct || 0}%
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── APP SHELL ──────────────────────────────────────── */
+const NAV = [
+  { id: 'dashboard', icon: '🏠', label: 'Inicio' },
+  { id: 'calculator', icon: '🥖', label: 'Calculadora' },
+  { id: 'production', icon: '📦', label: 'Producción' },
+  { id: 'sourdough', icon: '🦠', label: 'Masa madre' },
+  { id: 'recipes', icon: '📚', label: 'Recetario' },
+  { id: 'costs', icon: '💰', label: 'Costos' },
+  { id: 'fermentation', icon: '⏱️', label: 'Fermentación' },
+  { id: 'export', icon: '📤', label: 'Exportar' },
+  { id: 'settings', icon: '⚙️', label: 'Configuración' },
+];
+
+function App() {
+  const [page, setPage] = useState('dashboard');
+  const [darkMode, setDarkMode] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingRecipe, setPendingRecipe] = useState(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  function navigate(p) {
+    setPage(p);
+    setSidebarOpen(false);
+  }
+
+  function handleLoadToRecipe(recipe) {
+    setPendingRecipe(recipe);
+    navigate('recipes');
+  }
+
+  const currentLabel = NAV.find(n => n.id === page)?.label || 'Maestro Panadero';
+
+  return (
+    <>
+      <div className="app-shell">
+        {/* Mobile header */}
+        <div className="mobile-header">
+          <button className="btn-icon btn-ghost" onClick={() => setSidebarOpen(o=>!o)} style={{fontSize:20}}>☰</button>
+          <div style={{fontWeight:700,fontSize:15}}>{currentLabel}</div>
+          <button className="btn-icon btn-ghost" style={{marginLeft:'auto'}} onClick={()=>setDarkMode(d=>!d)}>
+            {darkMode?'☀️':'🌙'}
+          </button>
+        </div>
+
+        {/* Sidebar overlay */}
+        <div className={`sidebar-overlay${sidebarOpen?' show':''}`} onClick={()=>setSidebarOpen(false)}></div>
+
+        {/* Sidebar */}
+        <div className={`sidebar${sidebarOpen?' open':''}`}>
+          <div className="sidebar-logo">
+            <div className="logo-icon">🥖</div>
+            <div className="logo-text">
+              <div>Maestro Panadero</div>
+              <div className="logo-sub">Porcentaje Panadero Pro</div>
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            {NAV.map(n => (
+              <button key={n.id} className={`nav-item${page===n.id?' active':''}`} onClick={()=>navigate(n.id)}>
+                <span className="icon">{n.icon}</span>
+                {n.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="sidebar-footer">
+            <button className="nav-item w-full" onClick={()=>setDarkMode(d=>!d)}>
+              <span className="icon">{darkMode?'☀️':'🌙'}</span>
+              {darkMode?'Modo claro':'Modo oscuro'}
+            </button>
+          </div>
+        </div>
+
+        {/* Main */}
+        <div className="main-content">
+          {page === 'dashboard' && <Dashboard onNavigate={navigate} />}
+          {page === 'calculator' && <Calculator onLoadToRecipe={handleLoadToRecipe} />}
+          {page === 'production' && <Production />}
+          {page === 'sourdough' && <Sourdough />}
+          {page === 'recipes' && <RecipeBook externalRecipe={pendingRecipe} onClearExternal={()=>setPendingRecipe(null)} />}
+          {page === 'costs' && <Costs />}
+          {page === 'fermentation' && <Fermentation />}
+          {page === 'export' && <Export />}
+          {page === 'settings' && <Settings darkMode={darkMode} setDarkMode={setDarkMode} />}
+        </div>
+      </div>
+      <ToastContainer />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<!-- PWA manifest inline script -->
+<script>
+// Create manifest.json dynamically
+const manifest = {
+  name: "Maestro Panadero",
+  short_name: "Panadero",
+  description: "Calculadora profesional de recetas con porcentaje panadero",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#f7f4ef",
+  theme_color: "#c44b2b",
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%23c44b2b'/><text y='140' font-size='120' text-anchor='middle' x='96'>🥖</text></svg>", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%23c44b2b'/><text y='380' font-size='320' text-anchor='middle' x='256'>🥖</text></svg>", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+document.querySelector('link[rel="manifest"]').href = URL.createObjectURL(blob);
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  const swContent = `
+const CACHE = 'maestro-panadero-v1';
+const ASSETS = [self.location.href];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));
+self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match(e.request)))));
+  `;
+  const swBlob = new Blob([swContent], {type:'text/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+</script>
+</body>
+</html>
