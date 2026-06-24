@@ -10,6 +10,37 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+window._fb = { ready: false, set: null, del: null, snap: null, error: null };
+
+async function initFB() {
+  try {
+    const raw = localStorage.getItem('mp_fb_cfg');
+    if (!raw) { console.log('[Firebase] No config found in localStorage'); return; }
+    const cfg = JSON.parse(raw);
+    if (!cfg || !cfg.projectId) { console.log('[Firebase] Config invalid:', cfg); return; }
+    console.log('[Firebase] Connecting to project:', cfg.projectId);
+    const app = initializeApp(cfg);
+    const db  = getFirestore(app);
+    window._fb.set  = (col, id, d) => setDoc(doc(db, col, String(id)), JSON.parse(JSON.stringify(d)));
+    window._fb.del  = (col, id)    => deleteDoc(doc(db, col, String(id)));
+    window._fb.snap = (col, cb)    => onSnapshot(collection(db, col), cb);
+    window._fb.ready = true;
+    window.dispatchEvent(new CustomEvent('fb-ready', { detail: cfg.projectId }));
+    console.log('[Firebase] Connected OK:', cfg.projectId);
+  } catch(e) {
+    window._fb.error = e.message;
+    console.error('[Firebase] Init failed:', e.message);
+    window.dispatchEvent(new CustomEvent('fb-error', { detail: e.message }));
+  }
+}
+
+initFB();
+</script>
+
 <style>
 :root{--bg:#f7f4ef;--bg2:#fff;--surface:#fff;--surface2:#f0ece3;--border:#e0dbd0;--text:#1a1714;--text2:#5c5650;--text3:#9c9690;--accent:#c44b2b;--accent2:#e8632f;--accent-bg:#fdf0ec;--green:#2d7d4f;--green-bg:#edf7f2;--blue:#2563eb;--blue-bg:#eff6ff;--amber:#d97706;--amber-bg:#fffbeb;--purple:#7c3aed;--purple-bg:#f5f3ff;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.1),0 8px 32px rgba(0,0,0,.08);--radius:12px;--radius-sm:8px;--font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 [data-theme="dark"]{--bg:#0f0e0d;--bg2:#1a1917;--surface:#1e1c1a;--surface2:#2a2825;--border:#333130;--text:#f0ede8;--text2:#a09c97;--text3:#6b6762;--accent:#e8632f;--accent2:#f07848;--accent-bg:#2a1a12;--green:#34d399;--green-bg:#0d2b1e;--blue:#60a5fa;--blue-bg:#0c1f3a;--amber:#fbbf24;--amber-bg:#2a1e08;--purple:#a78bfa;--purple-bg:#1e1430}
@@ -144,22 +175,10 @@ async function dbAll(store) {
   return new Promise((res,rej) => { const tx=db.transaction(store,'readonly'); const req=tx.objectStore(store).getAll(); req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); });
 }
 
-/* ── Firebase (optional) ── */
-let _fb = { ready:false, set:null, del:null, snap:null };
-(async function initFB() {
-  try {
-    const cfg = JSON.parse(localStorage.getItem('mp_fb_cfg') || 'null');
-    if (!cfg || !cfg.projectId) return;
-    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
-    const { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
-    const db = getFirestore(initializeApp(cfg));
-    _fb.set  = (col,id,d) => setDoc(doc(db,col,String(id)), JSON.parse(JSON.stringify(d)));
-    _fb.del  = (col,id)   => deleteDoc(doc(db,col,String(id)));
-    _fb.snap = (col,cb)   => onSnapshot(collection(db,col), cb);
-    _fb.ready = true;
-    window.dispatchEvent(new Event('fb-ready'));
-  } catch(e) { console.warn('FB init:', e.message); }
-})();
+/* ── Firebase (optional) — bridged from window._fb set by ES module above ── */
+// window._fb is initialized by the type="module" script before Babel runs.
+// We just alias it here so the rest of the code works unchanged.
+const _fb = window._fb || { ready:false, set:null, del:null, snap:null, error:null };
 
 async function syncPut(store, val) {
   await dbPut(store, val);
@@ -1162,8 +1181,20 @@ function FirebaseSyncCard() {
         )}
         {!conn&&mode==='status'&&(
           <div>
+            {window._fb&&window._fb.error&&(
+              <div style={{padding:'10px 12px',background:'#fee2e2',border:'1px solid #dc2626',borderRadius:8,marginBottom:14,fontSize:12.5,color:'#dc2626',lineHeight:1.5}}>
+                <strong>Error de conexion:</strong> {window._fb.error}<br/>
+                <span style={{fontSize:11,opacity:.8}}>Revisa que el apiKey y projectId sean correctos.</span>
+              </div>
+            )}
             <div style={{fontSize:13,color:'var(--text2)',marginBottom:14,lineHeight:1.6}}>Conecta Firebase para sincronizar entre celular, tablet y computadora (gratis).</div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="btn btn-primary" onClick={()=>setMode('paste')}>Pegar configuracion</button><button className="btn btn-secondary" onClick={()=>setMode('form')}>Campo por campo</button></div>
+            {localStorage.getItem('mp_fb_cfg')&&(
+              <div style={{marginTop:12,fontSize:12,color:'var(--text3)'}}>
+                Config guardada para: <strong>{JSON.parse(localStorage.getItem('mp_fb_cfg')||'{}').projectId||'?'}</strong> — 
+                <button style={{color:'var(--accent)',textDecoration:'underline',cursor:'pointer',background:'none',border:'none',fontSize:12}} onClick={()=>window.location.reload()}>Reintentar conexion</button>
+              </div>
+            )}
           </div>
         )}
         {mode==='paste'&&(
